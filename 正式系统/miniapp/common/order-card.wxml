@@ -15,7 +15,7 @@
       <text class="admin-card-place">{{order.location || '—'}}</text>
     </view>
     <view class="admin-card-details">
-      <view class="admin-card-time" wx:if="{{order.hospitalQuote.prepaidDays}}"><text class="admin-card-meta-label">护理开始：</text><text>{{demoText.date(order.hospitalQuote.startDate)}} · 预付 {{order.hospitalQuote.prepaidDays}} 天</text></view>
+      <view class="admin-card-time" wx:if="{{order.type === 'hospital' && order.hospitalQuote.prepaidDays}}"><text class="admin-card-meta-label">护理开始：</text><text>{{demoText.date(order.hospitalQuote.startDate)}} · 预付 {{order.hospitalQuote.prepaidDays}} 天</text></view>
       <view class="admin-card-person"><view><text class="admin-card-meta-label">被照护人：</text><text>{{order.patient || '—'}}</text></view><view><text class="admin-card-meta-label">联系人：</text><text>{{order.contact || '—'}}</text></view></view>
       <view class="admin-card-time"><text class="admin-card-meta-label">{{order.type === 'hospital' ? '下单时间：' : '提交时间：'}}</text><text>{{demoText.date(order.timeText)}}</text></view>
     </view>
