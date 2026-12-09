@@ -1,6 +1,12 @@
 @import "../../common/demo-admin.wxss";
 @import "../../common/patient-chrome.wxss";
 
+.management {
+  --page-edge-color: #f2f4f3;
+  --page-edge-fill: #f2f4f3;
+  background: #f2f4f3;
+}
+.management .page-viewport { background: #f2f4f3; }
 .manage-chrome { position: relative; z-index: 1; }
 .manage-title {
   position: absolute;
@@ -129,19 +135,19 @@
 .admin-order-card {
   min-width: 0;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--admin-line);
-  border-radius: 17px;
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
   background: var(--admin-paper);
-  box-shadow: var(--admin-soft-shadow);
+  box-shadow: 0 2px 8px #17251b08;
 }
 .admin-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 7px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--admin-line);
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f3f2;
 }
 .admin-card-type {
   display: flex;
@@ -149,7 +155,7 @@
   align-items: center;
   gap: 8px;
   color: #172518;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -158,43 +164,45 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: var(--admin-hospital-paper);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #e8efe7;
+  color: #557454;
+  font-size: 12px;
+  font-weight: 700;
 }
-.admin-card-icon--home { background: var(--admin-home-paper); }
-.admin-card-icon .admin-svg { width: 19px; height: 19px; }
+.admin-card-icon--home { background: #f9efe2; color: #ae763b; }
 .admin-card-top .admin-status { padding: 4px 7px; }
-.admin-card-details { display: grid; gap: 4px; margin: 7px 0 6px; color: var(--admin-muted); font-size: 13px; line-height: 1.4; }
-.admin-card-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 8px; overflow-wrap: anywhere; }
-.admin-card-row .admin-svg { width: 17px; height: 17px; margin-top: 1px; }
-.admin-card-place { color: var(--admin-ink); font-size: 15px; font-weight: 740; line-height: 1.4; }
+.admin-card-location { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 6px; margin: 9px 0 7px; }
+.admin-card-location .admin-svg { width: 15px; height: 15px; margin-top: 2px; }
+.admin-card-place { min-width: 0; color: #202824; font-size: 14px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.admin-card-details { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border-radius: 10px; background: #f6f7f7; color: #45514a; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .admin-card-time, .admin-card-price, .admin-recent-time { font-variant-numeric: tabular-nums; }
-.admin-card-time > view { display: flex; flex-wrap: wrap; column-gap: 6px; }
-.admin-card-meta-label { flex: none; }
+.admin-card-meta-label { color: #7a817d; }
 .admin-card-person { display: flex; flex-wrap: wrap; gap: 2px 11px; }
-.admin-card-person view { min-width: 0; }
-.admin-card-person text { color: var(--admin-ink); font-weight: 700; }
-.admin-card-price { color: var(--admin-ink); font-size: 14px; font-weight: 700; }
-.admin-card-currency-label { margin-right: 6px; font-size: 12px; }
-.admin-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.admin-card-person view { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.admin-card-price { color: #202824; font-size: 15px; font-weight: 700; }
+.admin-card-currency-label { margin-right: 4px; color: #747c77; font-size: 11px; }
+.admin-card-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; }
+.admin-card-amount { flex: 1 1 85px; min-width: 0; overflow-wrap: anywhere; }
+.admin-card-actions { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 6px; margin-left: auto; }
 .admin-card-button, .admin-card-call {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   min-height: 44px;
-  padding: 3px 14px;
-  border: 1px solid transparent;
+  padding: 3px 12px;
+  border: 1px solid #dfe4e0;
   border-radius: 25px;
-  background: var(--admin-soft);
-  color: var(--admin-deep);
-  font-size: 14px;
-  font-weight: 700;
+  background: var(--admin-paper);
+  color: #434e47;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.35;
 }
-.admin-card-call { border-color: #c7dbca; background: var(--admin-paper); }
+.admin-card-call { border-color: transparent; background: #eaf1e8; color: #557454; }
 .admin-card-call .admin-svg { width: 16px; height: 16px; }
 .admin-card-button:active, .admin-card-call:active, .admin-filter-trigger:active { background: var(--admin-soft); }
 .admin-card-actions button[disabled], .admin-recent-order-button[disabled] { opacity: .65; }
@@ -298,7 +306,7 @@
   .admin-order-tab { font-size: 14px; }
   .admin-search { gap: 6px; }
   .admin-search input, .sheet-option { font-size: 13px; }
-  .admin-card-type { font-size: 16px; }
+  .admin-card-type { font-size: 15px; }
   .admin-status { padding-inline: 6px; font-size: 11px; }
-  .admin-card-button, .admin-card-call { padding-inline: 11px; }
+  .admin-card-button, .admin-card-call { padding-inline: 10px; }
 }
