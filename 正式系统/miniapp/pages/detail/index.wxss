@@ -1,0 +1,127 @@
+@import "../../common/demo-admin.wxss";
+@import "../../common/patient-chrome.wxss";
+@import "../../common/hospital-agreement.wxss";
+
+.signed-agreement-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 3px 0 0; padding: 7px 0; border: 0; background: transparent; color: #276235; text-align: left; font-size: 14px; line-height: 1.4; }
+.signed-agreement-link::after { border: 0; }
+.signed-agreement-link > text:first-child { flex: 1; min-width: 0; font-weight: 750; }
+.signed-agreement-link image { flex: none; width: 16px; height: 16px; }
+.order-signature-pad { margin-top: 8px; border: 1px solid #c0d6c4; border-radius: 8px; }
+
+.demo-detail { min-height: 100vh; background: var(--page-edge-fill); }
+.demo-detail-body { box-sizing: border-box; min-width: 0; }
+.demo-detail-row {
+  display: grid;
+  min-width: 0;
+  align-items: baseline;
+  border-bottom: 1px solid #edf1f7;
+}
+.demo-detail-row:last-child { border-bottom: 0; }
+.demo-detail-label { min-width: 0; }
+.demo-detail-value { min-width: 0; font-weight: 650; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+
+.managed-detail .demo-detail-body { padding: 10px 11px 12px; }
+.managed-detail .demo-detail-body.has-actions { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.admin-detail-group {
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 16px;
+  background: var(--admin-paper);
+}
+.admin-order-summary {
+  margin: 2px 2px 12px;
+  color: #367a43;
+}
+.admin-order-summary-title { font-size: 19px; font-weight: 700; }
+.admin-order-summary--refundRequested { color: #a33832; }
+.admin-order-summary--refunded { color: #6c7770; }
+.admin-detail-group + .admin-detail-group { margin-top: 10px; }
+.admin-detail-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  color: var(--admin-ink);
+  font-size: 16px;
+  font-weight: 760;
+  line-height: 1.35;
+}
+.admin-detail-section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  background: var(--admin-soft);
+}
+.admin-detail-section-icon .admin-svg { width: 17px; height: 17px; }
+.managed-detail .demo-detail-row { grid-template-columns: minmax(84px, 34%) minmax(0, 1fr); gap: 8px; padding: 5px 0; border-color: var(--admin-line); font-size: 14px; }
+.managed-detail .demo-detail-label { margin-bottom: 3px; color: var(--admin-muted); font-size: 13px; }
+.managed-detail .demo-detail-value { color: var(--admin-ink); }
+.admin-detail-actions {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  padding: 8px 11px max(8px, env(safe-area-inset-bottom));
+  border-top: 0;
+  background: var(--page-edge-fill);
+}
+.admin-detail-actions button { flex: 1; }
+
+.patient-detail {
+  --admin-ink: #173b25;
+  --admin-muted: #53685b;
+  --admin-line: #e3ece3;
+  --admin-paper: #fff;
+}
+.patient-detail .demo-detail-body { width: calc(100% - 22px); max-width: 476px; margin: 0 auto; padding: 10px 0 18px; }
+.patient-detail-card {
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  padding: 12px 13px;
+  border: 1px solid #e3ece3;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 3px 9px #385a3910;
+}
+.patient-detail-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #edf6ed;
+}
+.patient-detail-icon .admin-svg { width: 20px; height: 20px; }
+.patient-detail-card-title { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; color: #12251b; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.patient-detail .demo-detail-row, .agreement-overlay .demo-detail-row { grid-template-columns: 110px minmax(0, 1fr); gap: 9px; padding: 7px 0; font-size: 14px; line-height: 1.5; }
+.patient-detail .demo-detail-label, .agreement-overlay .demo-detail-label { color: #53685b; }
+.patient-detail .demo-detail-value, .agreement-overlay .demo-detail-value { color: #12251b; font-weight: 640; }
+.managed-detail .demo-detail-row.demo-detail-row-wide, .patient-detail .demo-detail-row.demo-detail-row-wide { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.demo-detail-row-wide .demo-detail-value { font-size: 13px; font-variant-numeric: tabular-nums; }
+.detail-refund-action, .detail-reorder-action { margin: 0; min-height: 50px; padding: 8px 15px; border-radius: 12px; font-size: 17px; font-weight: 730; }
+.patient-detail .detail-refund-action { width: 100%; border-color: #edd4d0; color: #ae2520; }
+.patient-detail .detail-reorder-action { border: 1px solid #007c3a; background: #00873f; }
+.refund-overlay { box-sizing: border-box; padding: var(--dialog-top) 14px max(14px, env(safe-area-inset-bottom)); }
+.patient-transaction-overlay .refund-dialog { overflow: hidden; max-height: 100%; border-color: #e3ece3; }
+.refund-dialog-scroll { display: block; max-height: calc(var(--dialog-window-height) - var(--dialog-top) - max(14px, env(safe-area-inset-bottom))); }
+.patient-transaction-overlay .refund-dialog .patient-dialog-close { border-color: #e3ece3; background: #edf6ed; }
+.refund-dialog .button.primary { min-height: 44px; border: 1px solid #007c3a; border-radius: 24px; }
+.refund-field { display: grid; gap: 7px; min-width: 0; }
+.refund-field label { color: #172c1e; font-size: 16px; font-weight: 700; }
+.refund-required { margin-left: 3px; color: #ce3126; }
+.refund-reason { box-sizing: border-box; width: 100%; height: 92px; padding: 9px 11px; border: 1px solid #dce9df; border-radius: 11px; background: #fff; color: #12251b; font-size: 16px; line-height: 1.45; }
+.refund-reason.field-active { background: #eaf4ea; }
+.refund-reason.invalid { border-color: #a33832; }
+.refund-field .inline-error { color: #a33832; font-weight: 640; }
+.refund-placeholder { color: #687a6c; }
+.detail-feedback { position: fixed; right: 11px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 11px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-sizing: border-box; width: max-content; max-width: calc(100% - 22px); margin: auto; padding: 6px 12px; border: 1px solid #d9e9d9; border-radius: 12px; background: #f7fbf7; color: #36533d; font-size: 13px; }
+.detail-feedback-managed { bottom: calc(60px + env(safe-area-inset-bottom)); }
+.detail-feedback .button { min-height: 32px; margin: 0; padding: 0 6px; font-size: 13px; }

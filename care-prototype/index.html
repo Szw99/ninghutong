@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="平煤集团总医院医院陪护与居家陪护的可交互业务原型。">
+  <title>平煤集团总医院 · 陪护服务</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M8 4.5a4.9 4.9 0 0 1 4 2.16 4.9 4.9 0 0 1 4-2.16 4.55 4.55 0 0 1 4.5 4.7c0 3.7-4.38 7.28-8.5 9.75C7.88 16.48 3.5 12.9 3.5 9.2A4.55 4.55 0 0 1 8 4.5Z"/><path d="M8.8 11.8h6.4m-3.2-3.2V15"/></symbol>
+    <symbol id="icon-hospital" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15M10 21v-5h4v5m-4-11h4m-2-2v4"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm6 11v-7h6v7"/></symbol>
+    <symbol id="icon-call" viewBox="0 0 24 24"><path d="M7.4 3H4.7A1.7 1.7 0 0 0 3 4.8 17 17 0 0 0 19.2 21a1.7 1.7 0 0 0 1.8-1.7v-2.7c0-.7-.5-1.2-1.2-1.4l-3.2-.7-1.7 1.7a13 13 0 0 1-7-7l1.7-1.7-.7-3.2A1.4 1.4 0 0 0 7.4 3Z"/></symbol>
+    <symbol id="icon-record" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  </svg>
+  <a class="skip-link" href="#product-main">跳到主要内容</a>
+
+  <div class="preview-bar">
+    <div class="frame preview-content">
+      <p class="preview-label">演示视角</p>
+      <div class="preview-modes" role="group" aria-label="预览视角">
+        <button type="button" data-preview-mode="user" aria-pressed="true">用户端</button>
+        <button type="button" data-preview-mode="admin" aria-pressed="false">管理端</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-topbar">
+      <div class="frame topbar-content">
+        <button type="button" class="brand-link" data-go="home" aria-label="返回陪护首页">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-heart"/></svg></span>
+          <span class="brand-text">
+            <span class="brand-title">平煤集团总医院</span>
+            <span class="brand-caption">陪护预约</span>
+          </span>
+        </button>
+        <button type="button" class="topbar-contact" data-go="contact">
+          <svg class="icon" aria-hidden="true"><use href="#icon-call"/></svg><span>电话咨询</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="product-main">
+      <div data-home-screen>
+        <section class="care-masthead frame" aria-labelledby="hero-title">
+          <div class="care-masthead-copy">
+            <p class="care-masthead-tag"><svg class="icon" aria-hidden="true"><use href="#icon-heart"/></svg>本地护理团队</p>
+            <h1 id="hero-title" tabindex="-1">院内与居家<br>陪护服务</h1>
+            <p>住院请护工，居家约上门。<br>服务由护理公司联系安排。</p>
+          </div>
+          <figure class="care-masthead-image">
+            <img src="./hero-care.webp" width="1200" height="800" fetchpriority="high" alt="护理员坐在老人身边交流">
+            <figcaption class="asset-label">场景示意</figcaption>
+          </figure>
+        </section>
+
+        <section class="care-workspace frame" id="services" aria-label="预约陪护服务">
+          <div class="intake-panel">
+            <div class="intake-tabs" role="tablist" aria-label="陪护类型">
+              <button type="button" role="tab" id="intake-tab-hospital" aria-selected="true" aria-controls="intake-hospital" data-intake-tab="hospital">
+                <svg class="icon" aria-hidden="true"><use href="#icon-hospital"/></svg>医院陪护
+              </button>
+              <button type="button" role="tab" id="intake-tab-home" aria-selected="false" aria-controls="intake-home" tabindex="-1" data-intake-tab="home">
+                <svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg>居家陪护
+              </button>
+            </div>
+
+            <section class="intake-content" id="intake-hospital" role="tabpanel" aria-labelledby="intake-tab-hospital">
+              <div class="intake-context">
+                <h2>填写住院位置</h2>
+                <span>平煤集团总医院</span>
+              </div>
+              <div class="intake-fields">
+                <div class="intake-field">
+                  <span id="quick-ward-label">病区 / 科室</span>
+                  <details class="intake-select">
+                    <summary aria-labelledby="quick-ward-label quick-ward-value">
+                      <span id="quick-ward-value">选择病区</span><span class="intake-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="intake-options">
+                      <button type="button" data-quick-ward-value="内科病区（示例）" aria-pressed="false">内科病区（示例）</button>
+                      <button type="button" data-quick-ward-value="外科病区（示例）" aria-pressed="false">外科病区（示例）</button>
+                      <button type="button" data-quick-ward-value="康复病区（示例）" aria-pressed="false">康复病区（示例）</button>
+                    </div>
+                  </details>
+                  <input type="hidden" data-quick-ward>
+                </div>
+                <label class="intake-field">
+                  <span>床位号</span>
+                  <input type="text" data-quick-bed maxlength="24" inputmode="numeric" placeholder="可稍后填写">
+                </label>
+              </div>
+              <div class="intake-actions">
+                <p>填写陪护需求后确认订单。</p>
+                <button type="button" class="primary" data-go="hospital">继续下单<svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+              </div>
+            </section>
+
+            <section class="intake-content" id="intake-home" role="tabpanel" aria-labelledby="intake-tab-home" hidden>
+              <div class="intake-context">
+                <h2>预约护理员上门</h2>
+                <span>与您电话确认</span>
+              </div>
+              <p class="intake-home-guide">填写上门地址和联系电话。护理公司会回电确认时间、服务内容和费用。</p>
+              <div class="intake-actions">
+                <p>预约提交后，费用线下沟通。</p>
+                <button type="button" class="primary" data-go="home-care">填写预约<svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="care-support" aria-labelledby="care-support-title">
+            <h2 id="care-support-title">预约与帮助</h2>
+            <button type="button" class="care-support-link" data-go="orders">
+              <span class="support-icon"><svg class="icon" aria-hidden="true"><use href="#icon-record"/></svg></span>
+              <span><strong>我的订单</strong><small>查看记录、详情及退款申请</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg>
+            </button>
+            <button type="button" class="care-support-link" data-go="contact">
+              <span class="support-icon"><svg class="icon" aria-hidden="true"><use href="#icon-call"/></svg></span>
+              <span><strong>联系护理公司</strong><small>需要帮忙填写时，可电话咨询</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg>
+            </button>
+          </aside>
+        </section>
+      </div>
+
+      <div class="screen frame" data-screen hidden></div>
+    </main>
+
+    <nav class="user-nav" data-user-nav aria-label="陪护服务导航">
+      <div class="nav-content frame">
+        <button type="button" data-go="home" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg>首页</button>
+        <button type="button" data-go="orders"><svg class="icon" aria-hidden="true"><use href="#icon-record"/></svg>我的订单</button>
+      </div>
+    </nav>
+  </div>
+
+  <dialog class="dialog" id="info-dialog" aria-labelledby="info-title" aria-describedby="info-body">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h2 id="info-title" data-info-title>电话咨询</h2>
+        <button type="button" class="icon-button" data-dialog-close aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="dialog-body" id="info-body" data-info-body></div>
+      <button type="button" class="primary" data-dialog-close>关闭</button>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const tabs = [...document.querySelectorAll('[data-intake-tab]')];
+      const ward = document.querySelector('.intake-select');
+      const summary = ward.querySelector('summary');
+      const choices = [...ward.querySelectorAll('[data-quick-ward-value]')];
+      const value = document.querySelector('[data-quick-ward]');
+
+      function selectService(tab, focus = false) {
+        for (const button of tabs) {
+          const selected = button === tab;
+          button.setAttribute('aria-selected', String(selected));
+          button.tabIndex = selected ? 0 : -1;
+          document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
+        }
+        if (tab.dataset.intakeTab !== 'hospital') ward.open = false;
+        if (focus) tab.focus();
+      }
+
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => selectService(tab));
+        tab.addEventListener('keydown', event => {
+          const destinations = {Home: 0, End: tabs.length - 1, ArrowLeft: 1 - tabs.indexOf(tab), ArrowRight: 1 - tabs.indexOf(tab)};
+          if (!Object.hasOwn(destinations, event.key)) return;
+          event.preventDefault();
+          selectService(tabs[destinations[event.key]], true);
+        });
+      }
+
+      for (const choice of choices) {
+        choice.addEventListener('click', () => {
+          value.value = choice.dataset.quickWardValue;
+          document.getElementById('quick-ward-value').textContent = value.value;
+          choices.forEach(item => item.setAttribute('aria-pressed', String(item === choice)));
+          ward.open = false;
+          summary.focus();
+        });
+      }
+
+      ward.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !ward.open) return;
+        ward.open = false;
+        summary.focus();
+      });
+      document.addEventListener('click', event => {
+        if (!ward.contains(event.target)) ward.open = false;
+      });
+    })();
+  </script>
+</body>
+</html>

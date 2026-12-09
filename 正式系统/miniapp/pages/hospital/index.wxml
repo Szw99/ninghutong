@@ -1,0 +1,269 @@
+<import src="../../common/patient-chrome.wxml" />
+<import src="../../common/patient-form.wxml" />
+<import src="../../common/hospital-agreement.wxml" />
+<wxs src="../../common/demo-text.wxs" module="demoText" />
+<template is="patientHeader" data="{{title: step === 1 ? formTitle : '确认订单', statusInset: statusInset, titleShift: step === 1 ? headerTitleShift : 0, backLabel: step === 1 ? '返回首页' : '上一步'}}" />
+<scroll-view class="page-viewport" style="height: {{viewportHeight}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+  <view class="patient-booking reference-hospital">
+    <block wx:if="{{step === 1}}">
+      <view class="patient-form-card">
+        <template is="formHeading" data="{{title: '服务地点', icon: 'hospital'}}" />
+        <view class="patient-field" id="field-department">
+          <text class="patient-field-label">病区 / 科室 <text class="patient-required">*</text></text>
+          <button class="department-trigger" aria-expanded="{{departmentOpen}}" disabled="{{paymentBusy || submissionPending}}" bindtap="openDepartment">
+            <text class="{{values.department ? '' : 'patient-placeholder'}}">{{values.department || '请选择科室'}}</text>
+            <image src="/assets/patient/chevron.svg" />
+          </button>
+          <text class="patient-field-error" wx:if="{{errors.department}}">{{errors.department}}</text>
+        </view>
+        <template is="patientField" data="{{field: bedField, values: values, errors: errors, focusName: focusName, activeName: activeName, locked: paymentBusy || submissionPending}}" />
+        <button class="hospital-no-bed" aria-pressed="{{values.noBed}}" disabled="{{paymentBusy || submissionPending}}" bindtap="toggleNoBed">
+          <view class="hospital-check {{values.noBed ? 'checked' : ''}}"><image wx:if="{{values.noBed}}" src="/assets/patient/check.svg" /></view>
+          <text>暂未分配床位</text><text class="hospital-small">分配后确认</text>
+        </button>
+      </view>
+      <view class="patient-form-card">
+        <template is="formHeading" data="{{title: '被照护人信息', icon: 'user'}}" />
+        <block wx:for="{{patientFields}}" wx:key="name" wx:for-item="field">
+          <template is="patientField" data="{{field: field, values: values, errors: errors, focusName: focusName, activeName: activeName, locked: paymentBusy || submissionPending}}" />
+        </block>
+      </view>
+      <view class="patient-form-card">
+        <template is="formHeading" data="{{title: '照护需求', icon: 'handheart'}}" />
+        <template is="patientField" data="{{field: genderField, values: values, errors: errors, focusName: focusName, activeName: activeName, locked: paymentBusy || submissionPending}}" />
+        <view class="patient-field" id="field-tierId">
+          <text class="patient-field-label">陪护项目 <text class="patient-required">*</text></text>
+          <button class="department-trigger tier-trigger {{tierText ? 'tier-trigger-selected' : ''}}" aria-expanded="{{tierOpen}}" disabled="{{quoteBusy || paymentBusy || submissionPending}}" bindtap="openTier">
+            <view class="tier-selection" wx:if="{{tierText}}">
+              <text class="tier-selection-name">{{tierText}}</text>
+              <view class="tier-rate tier-selection-rate" wx:if="{{tierAmountText && tierUnit}}">
+                <text class="tier-rate-amount">{{tierAmountText}}</text><text class="tier-rate-unit">/ {{tierUnit}}</text>
+              </view>
+            </view>
+            <text class="patient-placeholder" wx:else>请选择陪护项目</text>
+            <image src="/assets/patient/chevron.svg" aria-hidden="true" />
+          </button>
+          <text class="patient-field-error" wx:if="{{errors.tierId}}">{{errors.tierId}}</text>
+          <text class="patient-field-error" wx:if="{{pricingError && !tierOpen}}">{{pricingError}}</text>
+        </view>
+        <view class="patient-field" id="field-startDate">
+          <text class="patient-field-label">护理开始日期 <text class="patient-required">*</text></text>
+          <button class="department-trigger" aria-label="护理开始日期 {{startDate}}" aria-expanded="{{startDateOpen}}" disabled="{{quoteBusy || paymentBusy || submissionPending}}" bindtap="openStartDate">
+            <text>{{demoText.date(startDate)}}</text><image src="/assets/patient/chevron.svg" aria-hidden="true" />
+          </button>
+          <text class="patient-field-error" wx:if="{{errors.startDate}}">{{errors.startDate}}</text>
+        </view>
+        <view class="patient-field" id="field-prepaidDays">
+          <text class="patient-field-label">预付天数 <text class="patient-required">*</text></text>
+          <button class="department-trigger" aria-label="预付天数 {{prepaidDays}} 天" aria-expanded="{{prepaidDaysOpen}}" disabled="{{quoteBusy || paymentBusy || submissionPending}}" bindtap="openPrepaidDays">
+            <text>{{prepaidDays}} 天</text><image src="/assets/patient/chevron.svg" aria-hidden="true" />
+          </button>
+          <text class="patient-field-error" wx:if="{{errors.prepaidDays}}">{{errors.prepaidDays}}</text>
+        </view>
+        <template is="patientField" data="{{field: noteField, values: values, errors: errors, focusName: focusName, activeName: activeName, noteCount: noteCount, locked: paymentBusy || submissionPending}}" />
+      </view>
+    </block>
+    <block wx:else>
+      <view class="patient-form-card review-card">
+        <template is="formHeading" data="{{title: '服务信息', icon: 'hospital'}}" />
+        <view class="review-rows">
+          <view class="review-row"><text>服务类型</text><text>医院陪护</text></view>
+          <view class="review-row"><text>所在科室</text><text>{{values.department}}</text></view>
+          <view class="review-row"><text>床位号</text><view>{{values.noBed ? '暂未分配' : values.bed}}<text class="review-note" wx:if="{{values.noBed}}">分配后确认</text></view></view>
+          <view class="review-row"><text>希望的护工性别</text><text>{{values.gender}}</text></view>
+          <view class="review-row"><text>陪护项目</text><text>{{quote.name || tierText}}</text></view>
+          <view class="review-row" wx:if="{{quote}}"><text>计费标准</text><text>{{quote.unitPriceText}}</text></view>
+          <block wx:if="{{quote.startDate}}">
+            <view class="review-row"><text>护理开始日期</text><text>{{demoText.date(quote.startDate)}}</text></view>
+            <view class="review-row"><text>预付天数</text><text>{{quote.prepaidDays}} 天（24 小时/天）</text></view>
+            <view class="review-row" wx:if="{{quote.unit === '12小时'}}"><text>计费周期</text><text>{{quote.quantity}} 个 12 小时</text></view>
+          </block>
+        </view>
+        <view class="review-price" wx:if="{{quote}}">
+          <view class="review-price-copy"><text class="review-price-title">{{demoTransactions ? '模拟预付金额' : onlineOrdering ? '预付金额' : '预计预付金额'}}</text><text class="review-note" wx:if="{{!onlineOrdering}}">{{demoTransactions ? '联调使用，不扣费' : '仅供参考，暂不收费'}}</text></view>
+          <text class="review-price-amount">{{quote.totalText}}</text>
+        </view>
+        <view wx:if="{{pricingError}}" class="price-feedback" role="alert">
+          <text>{{pricingError}}</text><button wx:if="{{!quote || !quoteCurrent}}" class="button text-button" bindtap="retryQuote">重新获取</button>
+        </view>
+        <button class="review-expand" aria-expanded="{{additionalOpen}}" bindtap="toggleReview">
+          <text>核对被照护人与联系人</text><image class="{{additionalOpen ? 'expanded' : ''}}" src="/assets/patient/chevron.svg" aria-hidden="true" />
+        </button>
+        <view class="review-rows" wx:if="{{additionalOpen}}">
+          <view class="review-row"><text>被照护人</text><text>{{values.patient}}</text></view>
+          <view class="review-row"><text>自理程度</text><text>{{values.selfCare}}</text></view>
+          <view class="review-row"><text>联系人</text><text>{{values.contact}}</text></view>
+          <view class="review-row"><text>联系电话</text><text>{{values.phone}}</text></view>
+          <view class="review-row review-note-row" wx:if="{{values.note}}"><text>补充备注</text><text>{{values.note}}</text></view>
+        </view>
+      </view>
+      <view class="patient-form-card consent-card" id="field-consent">
+        <button class="consent-link" bindtap="openConsent" disabled="{{!agreement || !quoteCurrent}}">
+          <view class="patient-form-icon"><image src="/assets/patient/clipboard.svg" /></view>
+          <text class="consent-title">服务知情同意书</text><text class="agreement-more consent-state {{agreementSignature ? 'is-signed' : ''}}">{{agreementSignature ? '已签字' : '待签字'}}</text>
+          <image class="agreement-arrow" src="/assets/patient/chevron.svg" />
+        </button>
+        <text class="patient-field-error" wx:if="{{errors.consent}}">{{errors.consent}}</text>
+      </view>
+    </block>
+  </view>
+</scroll-view>
+<view wx:if="{{onlineOrdering && paymentError && !paymentOpen}}" class="hospital-payment-status" role="alert">{{paymentError}}</view>
+<view class="bottom-bar patient-booking-dock {{step === 1 && previewTotal && !onlinePending ? 'hospital-prepay-dock' : ''}}">
+  <view class="hospital-prepay-total" wx:if="{{step === 1 && previewTotal && !onlinePending}}" aria-live="polite">
+    <text class="hospital-prepay-caption">预计预付 · {{prepaidDays}} 天</text>
+    <text class="hospital-prepay-amount">{{previewTotal}}</text>
+  </view>
+  <button wx:if="{{onlinePending}}" class="button primary button-main" bindtap="submitOnlinePayment" disabled="{{paymentBusy}}">处理上笔付款</button>
+  <button wx:elif="{{step === 1}}" class="button primary button-main" bindtap="next" disabled="{{quoteBusy}}">下一步</button>
+  <button wx:else class="button primary button-main {{quoteBusy || (!paymentOpen && paymentBusy) ? 'is-busy' : ''}}" bindtap="pay" disabled="{{!quoteCurrent || quoteBusy || paymentBusy}}" aria-busy="{{quoteBusy || (!paymentOpen && paymentBusy)}}">
+    <image class="hospital-pay-icon" src="/assets/patient/card-white.svg" />
+    <text>{{submissionPending ? '查看提交结果' : demoTransactions ? '模拟付款' : onlineOrdering ? '微信支付' : '查看支付说明'}}</text>
+  </button>
+</view>
+
+<view class="department-overlay" wx:if="{{startDateOpen}}" bindtap="closeStartDate">
+  <view class="department-sheet" catchtap="keepOverlay" role="dialog" aria-label="选择护理开始日期">
+    <view class="department-sheet-heading">
+      <text>选择护理开始日期</text><button class="department-close" aria-label="关闭" bindtap="closeStartDate"><image src="/assets/patient/close.svg" /></button>
+    </view>
+    <view class="hospital-calendar-nav">
+      <button class="department-close" aria-label="上个月" disabled="{{!canGoBackMonth}}" data-delta="-1" bindtap="moveCalendar"><image class="calendar-previous" src="/assets/patient/chevron.svg" /></button>
+      <text>{{calendarTitle}}</text>
+      <button class="department-close" aria-label="下个月" data-delta="1" bindtap="moveCalendar"><image src="/assets/patient/chevron.svg" /></button>
+    </view>
+    <view class="hospital-calendar-grid">
+      <text wx:for="{{weekdays}}" wx:key="*this" class="calendar-weekday">{{item}}</text>
+      <block wx:for="{{calendarDays}}" wx:key="key">
+        <button wx:if="{{item.date}}" class="calendar-day {{item.selected ? 'selected' : ''}}" data-date="{{item.date}}" aria-label="{{item.date}}" aria-pressed="{{item.selected}}" disabled="{{item.disabled}}" bindtap="selectStartDate">{{item.number}}</button>
+        <view wx:else></view>
+      </block>
+    </view>
+  </view>
+</view>
+
+<view class="department-overlay" wx:if="{{prepaidDaysOpen}}" bindtap="closePrepaidDays">
+  <view class="department-sheet" catchtap="keepOverlay" role="dialog" aria-label="选择预付天数">
+    <view class="department-sheet-heading">
+      <text>选择预付天数</text><button class="department-close" aria-label="关闭" bindtap="closePrepaidDays"><image src="/assets/patient/close.svg" /></button>
+    </view>
+    <text class="hospital-prepaid-note">每天按 24 小时计算</text>
+    <view class="hospital-day-stepper">
+      <button class="department-close" aria-label="减少一天" data-delta="-1" bindtap="adjustPrepaidDays">−</button>
+      <input type="number" value="{{prepaidDaysDraft}}" aria-label="预付天数" bindinput="onPrepaidDaysInput" />
+      <button class="department-close" aria-label="增加一天" data-delta="1" bindtap="adjustPrepaidDays">+</button>
+    </view>
+    <text wx:if="{{prepaidDaysError}}" class="hospital-prepaid-error" role="alert">{{prepaidDaysError}}</text>
+    <button class="button primary" bindtap="confirmPrepaidDays">确定</button>
+  </view>
+</view>
+
+<view class="department-overlay" wx:if="{{tierOpen}}" bindtap="closeTier">
+  <view class="department-sheet tier-sheet" catchtap="keepOverlay" role="dialog" aria-label="选择陪护项目">
+    <view class="department-sheet-heading tier-sheet-heading">
+      <text>选择陪护项目</text><button class="department-close" aria-label="关闭" bindtap="closeTier"><image src="/assets/patient/close.svg" /></button>
+    </view>
+    <text class="tier-preview-note" wx:if="{{!demoTransactions && !onlineOrdering && tiers.length}}">以下为单周期参考价，暂不收费。</text>
+    <scroll-view class="tier-options" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+      <view class="tier-list">
+        <view class="price-feedback" wx:if="{{pricingError}}">
+          <text>{{pricingError}}</text><button class="button text-button" bindtap="loadPrices">重试</button>
+        </view>
+        <button wx:for="{{tiers}}" wx:key="id" class="tier-option {{tierId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" aria-pressed="{{tierId === item.id}}" hover-class="tier-option-pressed" hover-start-time="0" hover-stay-time="100" hover-stop-propagation="{{true}}" bindtap="selectTier">
+          <view class="tier-option-copy">
+            <text class="tier-option-name">{{item.name}}</text>
+            <view class="tier-rate tier-option-rate">
+              <text class="tier-rate-amount">{{item.amountText}}</text><text class="tier-rate-unit">/ {{item.unit}}</text>
+            </view>
+          </view>
+          <view class="tier-option-check" wx:if="{{tierId === item.id}}" aria-hidden="true"><image src="/assets/patient/check.svg" /></view>
+        </button>
+        <view class="price-feedback" wx:if="{{!catalogBusy && !pricingError && !tiers.length}}">暂无可选陪护项目。</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view class="department-overlay" wx:if="{{departmentOpen}}" bindtap="closeDepartment">
+  <view class="department-sheet" catchtap="keepOverlay" role="dialog" aria-label="选择病区 / 科室">
+    <view class="department-sheet-heading">
+      <text>选择病区 / 科室</text><button class="department-close" aria-label="关闭" bindtap="closeDepartment"><image src="/assets/patient/close.svg" /></button>
+    </view>
+    <button wx:for="{{departments}}" wx:key="*this" class="department-option {{values.department === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="selectDepartment">
+      <text>{{item}}</text><image wx:if="{{values.department === item}}" src="/assets/patient/check.svg" />
+    </button>
+  </view>
+</view>
+
+<view class="agreement-overlay" wx:if="{{consentOpen}}" role="dialog" aria-label="服务知情同意书">
+  <view class="agreement-header" style="padding-top: {{statusInset}}px">
+    <view class="patient-header-row">
+      <button class="patient-header-back" aria-label="返回确认订单" bindtap="closeConsent"><image src="/assets/patient/left-white.svg" /></button>
+      <text class="patient-header-title">服务知情同意书</text>
+    </view>
+  </view>
+  <scroll-view class="agreement-body" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}" aria-label="知情同意书正文">
+    <template is="hospitalAgreement" data="{{agreement: agreement}}" />
+  </scroll-view>
+  <view class="agreement-footer">
+    <view class="agreement-actions" wx:if="{{(demoTransactions || onlineOrdering) && !submissionPending && !onlinePending}}">
+      <button class="button outline" bindtap="rejectConsent">不同意</button>
+      <button class="button primary" bindtap="openSignature">签名</button>
+    </view>
+    <text class="agreement-preview-note" wx:else>{{onlinePending ? '请返回处理上笔付款。' : submissionPending ? '提交结果待确认，已签资料已保留。' : '当前仅可查看协议，签名和正式支付暂未开放。'}}</text>
+  </view>
+</view>
+
+<view class="agreement-overlay signature-overlay" wx:if="{{signatureOpen}}" role="dialog" aria-label="签名">
+  <view class="agreement-header" style="padding-top: {{statusInset}}px">
+    <view class="patient-header-row">
+      <button class="patient-header-back" aria-label="返回同意书" bindtap="closeSignature"><image src="/assets/patient/left-white.svg" /></button>
+      <text class="patient-header-title">签名</text>
+    </view>
+  </view>
+  <view class="signature-capture">
+    <canvas class="signature-pad signature-board" id="hospital-signature" canvas-id="hospital-signature" aria-label="手写签名画板" disable-scroll="{{true}}" catchtouchstart="startStroke" catchtouchmove="moveStroke" catchtouchend="endStroke" catchtouchcancel="endStroke" />
+    <text class="signature-hint" aria-hidden="true" wx:if="{{!hasSignatureDrawing}}">请签名</text>
+    <text wx:if="{{signatureError}}" class="signature-feedback" role="alert">{{signatureError}}</text>
+  </view>
+  <view class="agreement-footer">
+    <view class="agreement-actions">
+      <button class="button outline" bindtap="resetSignature">清空画板</button>
+      <button class="button primary" bindtap="confirmSignature">确定</button>
+    </view>
+  </view>
+</view>
+
+<view class="patient-overlay hospital-payment-overlay {{demoTransactions || onlineOrdering ? 'patient-transaction-overlay' : ''}}" style="--patient-dialog-top: {{dialogTop}}px; --patient-window-height: {{windowHeight}}" wx:if="{{paymentOpen}}">
+  <view class="patient-dialog" role="dialog" aria-label="{{demoTransactions ? '确认模拟付款' : onlineOrdering ? '确认微信付款' : '付款说明'}}">
+    <view class="patient-dialog-head"><text>{{demoTransactions ? '确认模拟付款' : onlineOrdering ? '确认微信付款' : '付款说明'}}</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{paymentBusy}}" bindtap="closePayment"><image src="/assets/patient/close.svg" /></button></view>
+    <scroll-view class="hospital-payment-scroll" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+      <view class="patient-dialog-body" wx:if="{{demoTransactions || onlineOrdering}}">
+        <view class="payment-figure"><text>{{quote.name}} · {{demoTransactions ? '模拟预付金额' : '预付金额'}}</text><text class="payment-figure-amount">{{quote.totalText}}</text></view>
+        <view class="review-rows">
+          <view class="review-row"><text>被照护人</text><text>{{values.patient}}</text></view>
+          <view class="review-row"><text>住院信息</text><text>{{paymentLocation}}</text></view>
+          <block wx:if="{{quote.startDate}}">
+            <view class="review-row"><text>护理开始日期</text><text>{{demoText.date(quote.startDate)}}</text></view>
+            <view class="review-row"><text>预付天数</text><text>{{quote.prepaidDays}} 天</text></view>
+          </block>
+        </view>
+        <view class="payment-note" wx:if="{{demoTransactions}}"><image src="/assets/patient/info.svg" aria-hidden="true" /><text>本步骤用于联调，不会扣费。</text></view>
+        <text wx:if="{{paymentError}}" class="inline-error" role="alert">{{paymentError}}</text>
+        <button wx:if="{{demoTransactions}}" id="confirm-payment" class="button primary {{paymentBusy ? 'is-busy' : ''}}" aria-busy="{{paymentBusy}}" disabled="{{paymentBusy}}" bindtap="submitDemoPayment">
+          <text>{{submissionPending ? '重试模拟付款' : '确认模拟付款'}}</text>
+        </button>
+        <button wx:else id="confirm-wechat-payment" class="button primary" disabled="{{paymentBusy}}" bindtap="submitOnlinePayment">{{onlinePending ? '处理上笔付款' : '确认微信付款'}}</button>
+      </view>
+      <view class="patient-dialog-body" wx:else>
+        <view class="review-price"><view><text class="review-price-title">预计预付金额</text><text class="review-note">收费规则待确认</text></view><text class="review-price-amount">{{quote.totalText}}</text></view>
+        <view class="review-row"><text>服务地点</text><text>{{paymentLocation}}</text></view>
+        <view class="review-row"><text>护理开始日期</text><text>{{demoText.date(quote.startDate)}}</text></view>
+        <view class="review-row"><text>预付天数</text><text>{{quote.prepaidDays}} 天</text></view>
+        <text>正式支付配置完成后开放，此处不收取费用。</text>
+        <button class="button primary" bindtap="closePayment">知道了</button>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+<page-loading message="{{paymentBusy ? (paymentStage === 'authorizing' ? '正在登录…' : paymentStage === 'checking' ? '正在查询提交结果…' : paymentStage === 'cashier' ? '' : '正在提交订单…') : quoteBusy || (catalogBusy && tierOpen) ? '正在获取陪护价格…' : ''}}" />

@@ -1,0 +1,634 @@
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .device {
+  --reference-green: #00843b;
+  --reference-deep: #026433;
+  --reference-text: #122019;
+  --reference-muted: #52635a;
+  --reference-line: #e2ebe5;
+  --reference-paper: #fff;
+  --reference-soft: #edf7f2;
+  background: #f7fbf7;
+}
+
+.reference-booking {
+  width: min(calc(100% - 20px), 476px);
+  max-width: none;
+  padding: 13px 0 14px;
+  color: var(--reference-text);
+}
+
+.reference-booking .reference-steps {
+  position: relative;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  margin: 0 0 11px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.reference-booking .reference-steps::before {
+  position: absolute;
+  inset: 14px 25% auto;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--reference-green) 50%, #cbd7d0 50%);
+  content: '';
+}
+
+.reference-booking [data-step="2"] .reference-steps::before { background: var(--reference-green); }
+.reference-booking .reference-steps li {
+  position: relative;
+  display: flex;
+  min-height: 62px;
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 0 0 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--reference-muted);
+  box-shadow: none;
+  font-size: 15px;
+}
+
+.reference-booking .reference-steps li > span {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border: 2px solid #e9f6f3;
+  background: #c4cec8;
+  color: #344a3d;
+  font-size: 14px;
+}
+
+.reference-booking .reference-steps li[aria-current], .reference-booking .reference-steps li.step-completed { color: var(--reference-green); }
+.reference-booking .reference-steps li[aria-current] > span, .reference-booking .reference-steps li.step-completed > span { background: var(--reference-green); color: #fff; }
+
+.reference-booking .reference-form-card, .reference-booking .reference-review-card {
+  position: relative;
+  margin: 0 0 10px;
+  padding: 12px 12px 13px;
+  border: 1px solid #e0ece5;
+  border-radius: 17px;
+  background: #fffffffa;
+  box-shadow: 0 5px 15px #18613b0c;
+}
+
+.reference-booking .reference-form-card:has(details[open]) { z-index: 5; }
+.reference-booking .form-section-heading {
+  gap: 7px;
+  margin: 0 0 9px;
+  color: var(--reference-text);
+  font-size: clamp(17px, 5cqw, 22px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.reference-booking .form-section-icon { color: var(--reference-green); }
+.reference-booking .form-section-icon svg { width: 22px; height: 22px; }
+.reference-booking .reference-form-fields {
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--reference-line);
+  border-radius: 11px;
+  background: var(--reference-paper);
+}
+
+.reference-booking .reference-form-fields > .form-field:not(fieldset) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 9px;
+  margin: 0;
+  padding-block: 3px;
+}
+
+.reference-booking .reference-form-fields > .form-field + .form-field { border-top: 1px solid var(--reference-line); }
+.reference-booking .reference-form-fields .form-field > label,
+.reference-booking .reference-form-fields .field-label,
+.reference-booking .reference-form-fields legend {
+  color: var(--reference-text);
+  font-size: clamp(13px, 3.6cqw, 16px);
+  font-weight: 720;
+  line-height: 1.35;
+}
+
+.reference-booking .reference-form-fields .form-field > label, .reference-booking .reference-form-fields .field-label { margin: 0; }
+.reference-booking .reference-form-fields .required-mark { font-size: .92em; }
+.reference-booking .reference-form-fields .optional { font-size: 11px; }
+.reference-booking .reference-form-fields .form-field > input:not([type="hidden"]),
+.reference-booking .reference-form-fields .picker summary {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  margin: 0;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--reference-text);
+  font-size: clamp(13px, 3.45cqw, 16px);
+  text-align: right;
+}
+
+.reference-booking .reference-form-fields .picker summary { justify-content: flex-end; }
+.reference-booking .reference-form-fields .picker summary svg { color: var(--reference-text); transform: rotate(-90deg); }
+.reference-booking .reference-form-fields .form-field > input:disabled { opacity: .55; }
+.reference-booking form:has([name="noBed"]:checked) [data-field="bed"] .required-mark { display: none; }
+.reference-booking .reference-form-fields .field-error { grid-column: 1 / -1; padding-bottom: 4px; text-align: left; }
+
+.reference-booking .error-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 11px;
+  background: #fdf3f1;
+  font-size: 14px;
+}
+
+.reference-booking .error-summary button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 680;
+}
+
+.reference-booking .error-summary button svg { width: 14px; height: 14px; }
+.reference-booking .reference-no-bed {
+  display: flex;
+  align-items: center;
+  column-gap: 7px;
+  min-height: 37px;
+  margin: 3px 2px -6px;
+  color: var(--reference-text);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.reference-booking .reference-no-bed input { width: 16px; height: 16px; margin: 0; accent-color: var(--reference-green); }
+.reference-booking .reference-no-bed small { margin-left: auto; color: var(--reference-muted); font-size: 11px; }
+.reference-booking .reference-form-fields fieldset { min-width: 0; margin: 0; padding: 7px 0 8px; border: 0; }
+.reference-booking .reference-form-fields fieldset legend { float: left; width: 100%; padding: 0; }
+.reference-booking .reference-form-fields .choice-row { margin: 5px 0 0; gap: 7px; }
+.reference-booking .reference-form-fields > .reference-ability:not(fieldset) { padding-block: 5px; }
+.reference-booking .reference-ability .choice-row { min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reference-booking .reference-ability .field-label { white-space: nowrap; }
+.reference-booking .reference-ability .choice-row { margin: 0; }
+.reference-booking.reference-home .reference-ability .choice-row { margin-top: 5px; }
+.reference-booking.reference-home .reference-form-fields > .reference-ability:not(fieldset) { grid-template-columns: minmax(0, 1fr); }
+.reference-booking .reference-form-fields .choice-row label {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  min-height: 41px;
+  padding: 5px 2px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #d8e4db;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--reference-text);
+  text-align: center;
+  font-size: clamp(13px, 3.65cqw, 16px);
+  font-weight: 670;
+}
+
+.reference-booking .reference-form-fields .choice-row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.reference-booking .reference-form-fields .choice-row label:has(input:checked) { border-color: var(--reference-green); background: var(--reference-green); color: #fff; }
+.reference-booking .reference-form-fields .choice-row label:has(input:focus-visible) { outline: 2px solid var(--reference-green); outline-offset: 2px; }
+.reference-booking .reference-note { padding: 6px 0 7px; border-top: 1px solid var(--reference-line); }
+.reference-booking .reference-note .form-field { margin: 0; }
+.reference-booking .reference-note textarea { min-height: 74px; margin: 5px 0 0; padding: 8px; border-color: var(--reference-line); border-radius: 8px; font-size: 14px; }
+.reference-booking .reference-note-count { display: block; margin-top: 1px; color: var(--reference-muted); font-size: 11px; text-align: right; }
+
+.reference-booking .reference-review-card { padding: 17px 12px 14px; background: linear-gradient(140deg, #fff, #edf8f1 86%); }
+.reference-booking .reference-review-rows { margin: 0; padding: 0 11px; overflow: hidden; border: 1px solid #edf2ee; border-radius: 11px; background: #fff; }
+.reference-booking .reference-review-rows > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 10px; min-height: 37px; padding-block: 7px; }
+.reference-booking .reference-review-rows dt, .reference-booking .reference-review-rows dd { color: var(--reference-text); font-size: 15px; }
+.reference-booking .reference-review-rows dd { text-align: right; }
+.reference-booking .reference-price { margin: 9px 0 0; padding: 10px 12px; border-color: #f5e7d1; border-radius: 10px; background: #fff4e4; }
+.reference-booking .reference-price b { color: #211609; font-size: 16px; }
+.reference-booking .reference-price strong { color: #bc311b; font-size: 27px; }
+.reference-booking .reference-price small { color: #775841; }
+.reference-booking .reference-additional-review { margin-top: 9px; color: var(--reference-deep); font-size: 13px; }
+.reference-booking .reference-additional-review summary { display: flex; justify-content: space-between; list-style: none; padding: 6px 1px; font-weight: 650; cursor: pointer; }
+.reference-booking .reference-additional-review summary svg { width: 16px; height: 16px; }
+.reference-booking .reference-additional-review[open] summary svg { transform: rotate(90deg); }
+.reference-booking .reference-consent { margin: 0; padding: 0; }
+.reference-booking .reference-consent-link {
+  display: flex;
+  width: 100%;
+  min-height: 55px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 1px solid var(--reference-line);
+  border-radius: 13px;
+  background: #fff;
+  color: var(--reference-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.reference-booking .reference-consent-link .form-section-icon { color: #a8630b; }
+.reference-booking .reference-consent-link strong { font-size: clamp(15px, 4cqw, 18px); }
+.reference-booking .reference-consent-link > span:last-child { display: inline-flex; align-items: center; gap: 1px; margin-left: auto; color: var(--reference-muted); white-space: nowrap; font-size: 13px; }
+.reference-booking .reference-consent .consent-label { align-items: center; gap: 8px; min-height: 46px; margin: 3px 2px 0; color: var(--reference-text); font-size: 14px; }
+.reference-booking .reference-consent .consent-label input { width: 18px; height: 18px; accent-color: var(--reference-green); }
+
+.reference-booking .reference-home-hero {
+  display: flex;
+  position: relative;
+  min-height: 132px;
+  align-items: center;
+  overflow: hidden;
+  margin: 0 0 10px;
+  border: 0;
+  border-radius: 17px;
+  background: #076732;
+  color: #fff;
+  isolation: isolate;
+}
+
+.reference-booking .reference-home-hero img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 47%; }
+.reference-booking .reference-home-hero::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #1c3b28d9, #1c3b2873 42%, transparent 72%); content: ''; }
+.reference-booking .reference-home-hero div { padding: 13px; }
+.reference-booking .reference-home-hero strong { font-size: clamp(20px, 5.5cqw, 25px); line-height: 1.2; text-shadow: 0 1px 3px #10281c; }
+.reference-booking .reference-home-hero figcaption { position: absolute; right: 7px; bottom: 7px; padding: 3px 6px; border-radius: 4px; background: #103e2be0; color: #fff; font-size: 11px; }
+.reference-booking .reference-home-payment { margin: 2px 1px 0; }
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .booking-dock { background: #f8fcf9; border-top-color: #e4eee7; }
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .reference-flow-actions { width: min(calc(100% - 30px), 466px); }
+.reference-flow-actions .button-main, .reference-agreement .reference-agreement-apply { min-height: 49px; gap: 7px; border: 1px solid #00843b; border-radius: 99px; background: #00843b; color: #fff; font-size: 18px; font-weight: 760; }
+.reference-flow-actions .button-main:hover, .reference-agreement .reference-agreement-apply:not(:disabled):hover { background: #007335; }
+.reference-flow-actions .button-main svg, .reference-agreement .reference-agreement-apply svg { width: 19px; height: 19px; }
+#workspace[data-mode="patient"][data-route="hospital"] .reference-flow-actions [data-prev-step] { position: absolute; visibility: hidden; }
+
+/* Both booking routes share the same form and action styling. */
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .device {
+  --reference-green: #367a43;
+  --reference-deep: #276235;
+  --reference-line: #e3ece3;
+  --reference-soft: #edf6ed;
+  background: #f7fbf7;
+}
+
+.reference-booking {
+  width: min(calc(100% - 22px), 476px);
+  padding: 10px 0 18px;
+}
+
+.reference-hospital .reference-steps {
+  grid-template-columns: max-content minmax(20px, 1fr) max-content;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0 12px;
+}
+
+.reference-hospital .reference-steps::before {
+  position: static;
+  grid-area: 1 / 2;
+  height: 2px;
+  background: #d7e6d7;
+}
+
+.reference-hospital [data-step="2"] .reference-steps::before { background: #9cc29e; }
+.reference-hospital .reference-steps li:first-child { grid-area: 1 / 1; }
+.reference-hospital .reference-steps li:last-child { grid-area: 1 / 3; }
+
+.reference-booking.reference-hospital .reference-steps li {
+  min-height: 34px;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.reference-hospital .reference-steps li > span {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: #e5eee5;
+  color: #516552;
+  font-size: 12px;
+}
+
+.reference-hospital .reference-steps li.step-completed > span {
+  background: #dcefdc;
+  color: var(--reference-deep);
+}
+
+.reference-booking .reference-form-card, .reference-hospital .reference-review-card {
+  margin: 0 0 10px;
+  padding: 11px 13px 9px;
+  border: 1px solid var(--reference-line);
+  border-radius: 17px;
+  background: var(--reference-paper);
+  box-shadow: 0 3px 9px #385a3910;
+}
+
+.reference-booking .form-section-heading {
+  gap: 8px;
+  margin: 0 0 5px;
+  font-size: clamp(17px, 4.7cqw, 20px);
+}
+
+.reference-booking .form-section-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--reference-soft);
+}
+
+.reference-booking .form-section-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+}
+
+.reference-booking .reference-form-fields, .reference-hospital .reference-review-rows {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.reference-booking .reference-form-fields > .form-field:not(fieldset) { padding-block: 1px; }
+.reference-hospital .reference-form-fields > .reference-ability:not(fieldset) { padding-block: 5px; }
+.reference-booking .reference-form-fields .form-field > input:not([type="hidden"]),
+.reference-hospital .department-trigger { min-height: 42px; }
+
+.reference-hospital .department-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--reference-text);
+  font-size: clamp(13px, 3.45cqw, 16px);
+  text-align: right;
+}
+
+.reference-hospital .department-trigger .placeholder { color: var(--reference-muted); }
+.reference-hospital .department-trigger svg { width: 16px; height: 16px; }
+.reference-hospital .department-trigger:focus-visible { outline: 1px solid var(--reference-green); outline-offset: 1px; }
+
+.reference-booking .reference-form-fields .form-field > :is(input[type="text"], input[type="tel"]) {
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+
+:is(.reference-booking, #refund-form) .form-field > :is(input[type="text"], input[type="tel"], textarea):focus {
+  background: #eaf4ea;
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  :is(.reference-booking, #refund-form) .form-field > :is(input[type="text"], input[type="tel"], textarea):focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.reference-hospital .reference-form-fields input[name="bed"]:disabled { color: var(--reference-muted); }
+.reference-hospital .reference-form-fields input[name="bed"]:disabled::placeholder { color: var(--reference-muted); }
+
+.reference-hospital .reference-no-bed {
+  min-height: 44px;
+  margin: 0;
+  border-top: 1px solid var(--reference-line);
+}
+
+.reference-hospital .reference-form-fields .choice-row label {
+  min-height: 42px;
+  border-radius: 9px;
+}
+
+.reference-hospital .reference-form-fields .choice-row label:has(input:checked) {
+  background: var(--reference-green);
+}
+
+.reference-hospital .reference-note textarea { border-radius: 10px; }
+
+.reference-hospital .reference-review-rows > div {
+  min-height: 34px;
+  padding-block: 6px;
+  border-bottom-color: var(--reference-line);
+}
+
+.reference-hospital .reference-review-rows dt { color: var(--reference-muted); }
+.reference-hospital .reference-review-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--reference-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.reference-hospital .reference-price { border: 0; background: #fbf4e7; }
+.reference-hospital .reference-price strong { color: #805021; white-space: nowrap; }
+
+.reference-hospital .reference-additional-review { margin-top: 4px; }
+.reference-hospital .reference-additional-review summary { min-height: 44px; align-items: center; }
+
+.reference-hospital .reference-consent {
+  padding: 0 13px 4px;
+  border: 1px solid var(--reference-line);
+  border-radius: 17px;
+  background: var(--reference-paper);
+  box-shadow: 0 3px 9px #385a3910;
+}
+
+.reference-hospital .reference-consent-link {
+  min-height: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--reference-line);
+}
+
+.reference-hospital .reference-consent-link .form-section-icon { color: var(--reference-green); }
+.reference-hospital .reference-consent .consent-label { margin: 0; }
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .booking-dock {
+  background: #f7fbf7;
+  border-top-color: #e3ece3;
+}
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .reference-flow-actions {
+  width: min(calc(100% - 22px), 476px);
+}
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .reference-flow-actions .button-main {
+  border-color: var(--reference-green);
+  background: var(--reference-green);
+}
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"]) .reference-flow-actions .button-main:hover {
+  background: var(--reference-deep);
+}
+
+.department-sheet {
+  max-height: 100%;
+  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  overflow: auto;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  box-shadow: 0 -6px 24px #203b2b1f;
+}
+
+.department-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+
+.department-sheet-header h2 { font-size: 18px; color: #122019; }
+
+.department-sheet-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: #edf6ed;
+  color: #367a43;
+}
+
+.department-sheet-close svg, .department-options svg { width: 18px; height: 18px; }
+.department-sheet button:focus-visible { outline: 2px solid #367a43; outline-offset: -2px; }
+
+.department-options { display: grid; gap: 4px; }
+
+.department-options button {
+  display: flex;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: #122019;
+  text-align: left;
+  font-size: 15px;
+}
+
+.department-options button:hover { background: #f3f8f3; }
+.department-options button[aria-pressed="true"] { background: #e5f2e5; color: #276235; font-weight: 700; }
+
+.care-dialog:has(.reference-agreement) {
+  width: min(100%, 510px);
+  height: min(780px, calc(100dvh - 28px));
+  max-width: none;
+  container-type: inline-size;
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 19px;
+  background: #f7fbf7;
+  color: #122019;
+  --reference-green: #367a43;
+}
+
+.care-dialog[open]:has(.reference-agreement) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.care-dialog:has(.reference-agreement) .dialog-head {
+  display: grid;
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 1px 12px;
+  border: 0;
+  background: linear-gradient(112deg, #46874a, #347642);
+  color: #fff;
+}
+
+.care-dialog:has(.reference-agreement) .dialog-head h2 {
+  grid-column: 2;
+  grid-row: 1;
+  color: #fff;
+  text-align: center;
+  font-size: clamp(16px, 5cqw, 21px);
+  font-weight: 780;
+}
+
+.care-dialog:has(.reference-agreement) .dialog-head .back-button {
+  grid-column: 1;
+  grid-row: 1;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.care-dialog:has(.reference-agreement) .dialog-head .back-button:hover { background: #ffffff20; }
+.care-dialog .reference-agreement {
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ccdbce transparent;
+}
+
+.reference-agreement:focus-visible { outline-offset: -2px; }
+.reference-agreement-paper { padding: 15px 13px; border: 1px solid #e3ece3; border-radius: 13px; background: #fff; }
+.reference-agreement-paper h3 { margin: 0 0 10px; color: #122019; font-size: 18px; line-height: 1.35; text-align: center; }
+.reference-agreement-notice { margin: 0 0 11px; padding: 8px 9px; border-radius: 7px; background: #edf6ed; color: #34503b; font-size: 13px; line-height: 1.55; }
+.reference-agreement-clauses { margin: 0; padding-inline-start: 23px; color: #25352a; font-size: 14px; line-height: 1.7; }
+.reference-agreement-clauses li + li { margin-top: 8px; }
+.reference-agreement-clauses li::marker, .reference-agreement-clauses strong { font-weight: 700; color: #122019; }
+.reference-agreement-footer { padding: 3px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #e3ece3; background: #fff; }
+.reference-agreement-choice { display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 4px 2px; color: #172c1e; font-size: 13px; line-height: 1.45; cursor: pointer; }
+.reference-agreement-choice input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--reference-green); }
+.reference-agreement-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.reference-agreement-actions .button { min-height: 44px; padding: 5px 10px; border-radius: 23px; font-size: 15px; }
+.reference-agreement-actions .reference-agreement-apply { border-color: var(--reference-green); background: var(--reference-green); }
+.reference-agreement-actions .reference-agreement-apply:disabled { border-color: #738b77; background: #738b77; opacity: 1; }
+
+@media (max-width: 620px) {
+  .care-dialog:has(.reference-agreement) { height: 100dvh; max-height: 100dvh; margin-block: 0; border-radius: 0; }
+}
+
+@media (min-width: 701px) {
+  .care-dialog:has(.reference-agreement) { width: min(100%, 390px); }
+}
+
+@container (max-width: 350px) {
+  .reference-booking .reference-form-fields { padding-inline: 7px; }
+  .reference-booking .reference-form-fields > .form-field:not(fieldset) { column-gap: 5px; }
+  .reference-booking .reference-form-fields > .reference-ability:not(fieldset) { grid-template-columns: minmax(0, 1fr); }
+  .reference-booking .reference-steps li { min-height: 56px; }
+  .reference-booking .reference-review-rows dt, .reference-booking .reference-review-rows dd { font-size: 14px; }
+  .reference-booking .reference-home-hero { min-height: 116px; }
+}
+
+@media (pointer: coarse) {
+  .reference-booking .reference-note textarea, #refund-form textarea { resize: none; }
+}

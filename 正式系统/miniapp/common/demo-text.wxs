@@ -1,0 +1,13 @@
+function date(value) {
+  return value ? value.split('-').join('/') : '—';
+}
+
+function shortDate(value) {
+  return value ? date(value).slice(5) : '—';
+}
+
+function amount(value) {
+  return typeof value === 'number' && value > 0 ? '¥' + value.toFixed(2) : '';
+}
+
+module.exports = { date: date, shortDate: shortDate, amount: amount };

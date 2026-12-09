@@ -1,0 +1,42 @@
+{
+  "appid": "wx9df2c5295accf622",
+  "projectname": "医护小程序",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "urlCheck": false,
+    "postcss": false,
+    "compileWorklet": false,
+    "minified": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [
+      { "type": "file", "value": "assets/patient/hospital-demo.webp" },
+      { "type": "file", "value": "assets/home-service.webp" },
+      { "type": "file", "value": "assets/home-service.jpg" }
+    ],
+    "include": [
+      { "type": "file", "value": "assets/patient/hospital-demo.jpg" }
+    ]
+  },
+  "editorSetting": {},
+  "isGameTourist": false
+}

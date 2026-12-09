@@ -1,0 +1,61 @@
+<import src="../../common/patient-chrome.wxml" />
+<import src="../../common/loading.wxml" />
+<wxs src="../../common/demo-text.wxs" module="demoText" />
+<template is="patientHeader" data="{{title: '我的订单', statusInset: statusInset}}" />
+<scroll-view class="page-viewport" style="height: {{viewportHeight}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}" lower-threshold="50" bindscrolltolower="onReachBottom">
+  <view class="orders-reference-screen">
+    <view class="patient-order-tabs" aria-label="筛选订单">
+      <button wx:for="{{serviceTabs}}" wx:key="value" class="patient-order-tab {{service === item.value ? 'selected' : ''}}" aria-pressed="{{service === item.value}}" data-service="{{item.value}}" bindtap="changeService">{{item.label}}</button>
+    </view>
+    <view class="patient-orders-empty" wx:if="{{needsIdentity}}">
+      <text>登录后可查看本机订单。</text>
+      <button class="button outline" bindtap="selectIdentity">登录</button>
+    </view>
+    <view class="patient-orders-empty" wx:elif="{{failed && !orders.length}}">
+      <text>{{failed}}</text>
+      <button class="button outline" bindtap="retryList">重新加载</button>
+    </view>
+    <view class="patient-orders-empty" wx:elif="{{loading && !orders.length && !blockingLoad}}"><template is="loadingStatus" data="{{message: '正在加载订单…'}}" /></view>
+    <view class="patient-orders-empty" wx:elif="{{!loading && !orders.length}}">
+      <image class="patient-empty-icon" src="/assets/patient/clipboard.svg" aria-hidden="true" />
+      <text>暂无相关订单</text>
+      <button class="button outline" bindtap="backToHome">返回首页</button>
+    </view>
+    <block wx:elif="{{orders.length}}">
+      <view class="patient-user-orders {{filterPending ? 'orders-switching' : ''}}" aria-hidden="{{filterPending}}">
+        <view class="patient-order-tile" wx:for="{{orders}}" wx:key="id" data-id="{{item.id}}" bindtap="openOrder">
+          <view class="patient-order-top">
+            <view class="patient-order-name">
+              <view class="patient-order-symbol {{item.type === 'home' ? 'is-home' : ''}}"><image src="/assets/patient/{{item.type === 'home' ? 'home-gold' : 'bed-green'}}.svg" aria-hidden="true" /></view>
+              <text>{{item.typeText}}</text>
+            </view>
+            <text class="patient-order-badge status-{{item.status}}">{{item.statusText}}</text>
+          </view>
+          <view class="patient-order-rows">
+            <view class="patient-order-row"><text>{{item.type === 'hospital' ? '下单时间' : '提交时间'}}</text><text>{{item.timeText}}</text></view>
+            <block wx:if="{{item.hospitalQuote.prepaidDays}}">
+              <view class="patient-order-row"><text>开始日期</text><text>{{demoText.date(item.hospitalQuote.startDate)}}</text></view>
+              <view class="patient-order-row"><text>预付天数</text><text>{{item.hospitalQuote.prepaidDays}} 天</text></view>
+            </block>
+            <view class="patient-order-row"><text>{{item.type === 'hospital' ? '服务地点' : '服务地址'}}</text><text>{{item.location}}</text></view>
+            <view class="patient-order-row"><text>被照护人</text><text>{{item.patient}}</text></view>
+            <view class="patient-order-row" wx:if="{{item.hospitalQuote.prepaidDays}}"><text>{{item.demo ? '测试预付' : '预付金额'}}</text><text>{{demoText.amount(item.amount)}}</text></view>
+            <view class="patient-order-row" wx:elif="{{item.payment === 'paid' && item.amount > 0}}"><text>{{item.demo ? '测试金额' : '实付金额'}}</text><text>{{demoText.amount(item.amount)}}</text></view>
+          </view>
+          <view class="patient-order-bottom">
+            <button class="order-details-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openOrder">订单详情</button>
+            <button wx:if="{{demoTransactions && item.type === 'hospital' && item.status === 'paid' && item.payment === 'paid'}}" class="order-details-action order-refund-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openRefund">申请退款</button>
+          </view>
+        </view>
+      </view>
+      <view class="list-tail" wx:if="{{loadingMore && !blockingLoad}}"><template is="loadingStatus" data="{{message: '正在加载更多…'}}" /></view>
+      <view class="list-tail" wx:elif="{{moreFailed}}"><text>{{moreFailed}}</text><button class="button text-button" bindtap="retryMore">重试</button></view>
+    </block>
+  </view>
+</scroll-view>
+<view class="patient-order-feedback" wx:if="{{orders.length && !blockingLoad && (loading || failed)}}" role="status">
+  <template wx:if="{{loading}}" is="loadingStatus" data="{{message: filterPending ? '正在加载订单…' : '正在更新订单…'}}" />
+  <text wx:else>{{failed}}</text>
+  <button wx:if="{{!loading && failed}}" class="button text-button" bindtap="retryList">重试</button>
+</view>
+<page-loading message="{{openingPage ? '正在打开订单…' : blockingLoad ? (loadingMore ? '正在加载更多…' : '正在加载订单…') : ''}}" />

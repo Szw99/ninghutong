@@ -1,0 +1,19 @@
+@import "../../common/patient-chrome.wxss";
+.result-reference-screen { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; width: calc(100% - 28px); max-width: 470px; min-height: 100vh; margin: 0 auto; padding: 22px 0 42px; color: #131c16; }
+.success-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 6px; text-align: center; }
+.success-icon { box-sizing: border-box; width: 74px; height: 74px; margin: 0 0 4px; border: 1px solid #d3e6d2; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #e5f3e3; }
+.success-icon image { width: 45px; height: 45px; }
+.success-title { font-size: clamp(25px,7.5vw,32px); font-weight: 840; line-height: 1.26; }
+.success-description { max-width: 21em; color: #29342c; font-size: clamp(14px,4.1vw,16px); line-height: 1.55; }
+.result-reference-number { display: flex; flex-wrap: wrap; width: 100%; justify-content: center; gap: 6px; color: #4a574e; font-size: 13px; overflow-wrap: anywhere; }
+.success-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; width: 100%; }
+.success-actions .button { min-height: 49px; margin: 0; padding: 8px 15px; border-radius: 26px; font-size: 18px; font-weight: 730; line-height: 1.35; }
+.success-actions .button-main { background: #367a43; border: 1px solid #367a43; }
+.success-actions .button-secondary { border-color: #367a43; color: #075528; }
+.result-reference-help { box-sizing: border-box; display: grid; width: 100%; grid-template-columns: 36px minmax(0,1fr) auto; gap: 8px; align-items: center; min-height: 58px; margin: 1px 0 0; padding: 7px 11px; border: 1px solid #d8e9d8; border-radius: 15px; background: #f1f8f0; color: #214f2e; text-align: left; }
+.result-reference-help::after { border: 0; }
+.result-reference-help image { width: 20px; height: 20px; }
+.result-help-icon { display: flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 50%; background: #e2efe0; }
+.result-help-title { font-size: clamp(13px,3.8vw,15px); font-weight: 750; line-height: 1.35; }
+.result-help-action { padding: 5px 10px; border: 1px solid #bfd9c0; border-radius: 99px; background: #fff; color: #28663b; font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+@media (max-width: 350px) { .success-card { padding-inline: 0; } }

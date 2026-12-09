@@ -1,0 +1,41 @@
+<wxs src="./demo-text.wxs" module="demoText" />
+<template name="orderCard">
+  <view class="order-card admin-order-card" data-id="{{order.id}}">
+    <view class="admin-card-top">
+      <view class="admin-card-type">
+        <view class="admin-card-icon {{order.type === 'home' ? 'admin-card-icon--home' : ''}}">
+          <image class="admin-svg" src="{{order.type === 'home' ? '/assets/demo-icons/home-service.svg' : '/assets/demo-icons/bed-service.svg'}}" mode="aspectFit" aria-hidden="true" />
+        </view>
+        <text>{{order.typeText}}</text>
+      </view>
+      <text class="admin-status admin-status--{{order.status}}">{{order.statusText}}</text>
+    </view>
+    <view class="admin-card-details">
+      <view class="admin-card-row">
+        <image class="admin-svg" src="{{order.type === 'home' ? '/assets/demo-icons/pin.svg' : '/assets/demo-icons/hospital-list.svg'}}" mode="aspectFit" aria-hidden="true" />
+        <text class="admin-card-place">{{order.location || '—'}}</text>
+      </view>
+      <view class="admin-card-row">
+        <image class="admin-svg" src="/assets/demo-icons/calendar-list.svg" mode="aspectFit" aria-hidden="true" />
+        <view class="admin-card-time">
+          <view><text class="admin-card-meta-label">{{order.type === 'hospital' ? '下单时间' : '提交时间'}}</text><text>{{demoText.date(order.timeText)}}</text></view>
+          <view wx:if="{{order.hospitalQuote.prepaidDays}}"><text class="admin-card-meta-label">护理开始</text><text>{{demoText.date(order.hospitalQuote.startDate)}} · 预付 {{order.hospitalQuote.prepaidDays}} 天</text></view>
+        </view>
+      </view>
+      <view class="admin-card-row">
+        <image class="admin-svg" src="/assets/demo-icons/user-list.svg" mode="aspectFit" aria-hidden="true" />
+        <view class="admin-card-person"><view>被照护人 <text>{{order.patient || '—'}}</text></view><view>联系人 <text>{{order.contact || '—'}}</text></view></view>
+      </view>
+      <view class="admin-card-row admin-card-amount" wx:if="{{order.type === 'hospital' && order.amount > 0}}">
+        <image class="admin-svg" src="/assets/demo-icons/card-amount.svg" mode="aspectFit" aria-hidden="true" />
+        <view><text class="admin-card-currency-label">{{order.hospitalQuote.prepaidDays ? (order.demo ? '测试预付金额' : '预付金额') : (order.demo ? '测试金额' : '金额')}}</text><text class="admin-card-price">{{demoText.amount(order.amount)}}</text></view>
+      </view>
+    </view>
+    <view class="admin-card-actions">
+      <button class="admin-card-button" aria-label="订单详情 {{order.id}}" data-id="{{order.id}}" catchtap="openOrder" disabled="{{actionsBusy}}">订单详情</button>
+      <button class="admin-card-call" wx:if="{{order.dialPhone}}" aria-label="拨打联系人{{order.contact}}的电话" data-id="{{order.id}}" catchtap="callContact" disabled="{{actionsBusy}}">
+        <image class="admin-svg" src="/assets/demo-icons/phone.svg" mode="aspectFit" aria-hidden="true" /><text>联系</text>
+      </button>
+    </view>
+  </view>
+</template>

@@ -1,0 +1,6 @@
+<view wx:if="{{message}}" class="loading-mask" catchtap="blockTouch" catchtouchmove="blockTouch">
+  <view class="loading-panel" role="status" aria-live="polite">
+    <view class="loading-wheel" aria-hidden="true"></view>
+    <text>{{message}}</text>
+  </view>
+</view>

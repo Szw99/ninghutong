@@ -1,0 +1,25 @@
+<template name="patientHeader">
+  <view class="patient-header" style="padding-top: {{statusInset}}px">
+    <view class="patient-header-row">
+      <button class="patient-header-back" aria-label="{{backLabel || '返回首页'}}" bindtap="backToHome">
+        <image aria-hidden="true" src="/assets/patient/left-white.svg" />
+      </button>
+      <text class="patient-header-title" style="{{titleShift ? 'transform: translateX(' + titleShift + 'px)' : ''}}">{{title}}</text>
+    </view>
+  </view>
+</template>
+
+<template name="consultationDialog">
+  <view class="patient-overlay" wx:if="{{consultationOpen}}">
+    <view class="patient-dialog" role="dialog" aria-label="护理服务咨询">
+      <view class="patient-dialog-head">
+        <text>护理服务咨询</text>
+        <button class="patient-dialog-close" aria-label="关闭" bindtap="closeConsultation"><image src="/assets/patient/close.svg" /></button>
+      </view>
+      <view class="patient-dialog-body">
+        <text>咨询热线暂不可用，请稍后再试。</text>
+        <button class="button primary" bindtap="closeConsultation">知道了</button>
+      </view>
+    </view>
+  </view>
+</template>

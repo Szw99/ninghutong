@@ -1,0 +1,23 @@
+[Unit]
+Description=Ninghutong Experience Service
+After=network.target mysql.service
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=ninghutong-exp
+Group=ninghutong-exp
+WorkingDirectory=/opt/ninghutong-experience
+Environment=CARE_MYSQL_SOCKET=/run/mysqld/mysqld.sock
+EnvironmentFile=/etc/ninghutong/experience.env
+ExecStart=/usr/bin/env PATH=/usr/local/bin:/usr/bin:/bin NODE_ENV=production CARE_MODE=production CARE_DB_DRIVER=mysql CARE_MYSQL_DATABASE=ninghutong_experience CARE_MYSQL_USER=ninghutong_experience CARE_TRUST_LOCAL_PROXY=1 APP_HOST=127.0.0.1 APP_PORT=17863 /bin/bash /opt/ninghutong-experience/start.sh
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

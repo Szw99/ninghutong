@@ -1,0 +1,5 @@
+data/
+.env
+.env.*
+miniapp/project.private.config.json
+node_modules/

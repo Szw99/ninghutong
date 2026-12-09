@@ -1,0 +1,43 @@
+@import "./patient-chrome.wxss";
+page { --booking-dock-inset: max(7px,env(safe-area-inset-bottom,0px)); }
+.patient-booking { box-sizing: border-box; width: calc(100% - 22px); max-width: 476px; margin: 0 auto; padding: 10px 0 calc(62px + var(--booking-dock-inset)); color: #122019; }
+.patient-form-card { margin: 0 0 10px; padding: 11px 13px 9px; border: 1px solid #e3ece3; border-radius: 17px; background: #fff; box-shadow: 0 3px 9px #385a3910; }
+.patient-form-card:last-child { margin-bottom: 0; }
+.patient-form-heading { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; padding: 5px 8px; border-radius: 10px; background: #edf5ec; color: #234b2d; font-size: clamp(17px,4.7vw,20px); font-weight: 780; line-height: 1.2; }
+.patient-form-heading--user, .patient-form-heading--phone { background: #eaf4f1; color: #244f45; }
+.patient-form-heading--handheart, .patient-form-heading--clipboard { background: #f8f2e7; color: #584225; }
+.patient-form-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: #edf6ed; }
+.patient-form-heading .patient-form-icon { width: 27px; height: 27px; border-radius: 7px; background: #ffffffb8; }
+.patient-form-icon image { width: 20px; height: 20px; }
+.patient-field { min-width: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: center; gap: 2px 9px; padding-block: 1px; }
+.patient-field + .patient-field { border-top: 1px solid #e3ece3; }
+.patient-field-label { color: #122019; font-size: clamp(13px,3.6vw,16px); font-weight: 720; line-height: 1.35; white-space: nowrap; }
+.patient-required, .patient-optional { margin-left: 4px; }
+.patient-required { color: #ac2525; font-size: .92em; }
+.patient-optional { color: #52635a; font-size: 11px; font-weight: 500; }
+.patient-input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 5px 8px; border: 0; border-radius: 8px; background: transparent; color: #122019; font-size: clamp(13px,3.45vw,16px); text-align: right; }
+.patient-input.field-active, .patient-note.field-active { background: #eaf4ea; }
+.patient-input.field-disabled { opacity: .55; background: #f3f5f3; }
+.patient-placeholder { color: #52635a; }
+.patient-field-choices, .patient-field-note { grid-template-columns: minmax(0,1fr); }
+.patient-field-choices { gap: 6px; padding-block: 8px; }
+.patient-choice-row { display: flex; gap: 7px; min-width: 0; }
+.patient-choice { min-width: 0; flex: 1; display: flex; justify-content: center; align-items: center; gap: 5px; box-sizing: border-box; min-height: 44px; padding: 5px 3px; margin: 0; color: #31513c; border: 1px solid #d9e5db; border-radius: 10px; background: #f6f9f6; text-align: center; white-space: nowrap; font-size: clamp(13px,3.65vw,15px); font-weight: 650; line-height: 1.4; }
+.patient-choice::after { border: 0; }
+.patient-choice-marker { display: grid; place-items: center; width: 14px; height: 14px; box-sizing: border-box; flex: none; border: 1px solid #8da797; border-radius: 50%; background: #fff; }
+.patient-choice.selected { border-color: #4b8a5d; background: #e5f2e7; color: #205331; }
+.patient-care-level .patient-choice.selected { border-color: #367a43; background: #367a43; color: #fff; }
+.patient-choice.selected .patient-choice-marker { border-color: #367a43; }
+.patient-choice.selected .patient-choice-marker::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #367a43; }
+.patient-field-note { padding: 6px 0 7px; border-top: 1px solid #e3ece3; }
+.patient-note { box-sizing: border-box; width: 100%; height: 74px; margin-top: 5px; padding: 8px; border: 1px solid #e3ece3; border-radius: 8px; font-size: 14px; color: #122019; }
+.patient-field-count { display: block; color: #52635a; font-size: 11px; text-align: right; }
+.patient-field-error { grid-column: 1 / -1; color: #a42a32; padding-bottom: 4px; font-size: 13px; line-height: 1.5; }
+.form-submit-feedback { margin: 6px 0 0; padding: 8px 10px; border-radius: 9px; background: #fdf3f1; color: #a42a32; font-size: 14px; line-height: 1.5; }
+.patient-booking-dock { padding: 5px 11px var(--booking-dock-inset); background: var(--page-edge-fill); border-color: #e3ece3; }
+.patient-booking-dock .button-main { max-width: 476px; min-height: 49px; border: 1px solid #367a43; border-radius: 99px; background: #367a43; color: #fff; font-size: 18px; font-weight: 760; }
+@media (max-width: 350px) {
+  .patient-field { column-gap: 5px; }
+  .patient-choice-row { gap: 5px; }
+  .patient-choice { gap: 4px; }
+}

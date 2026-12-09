@@ -1,0 +1,14 @@
+.agreement-overlay { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; background: #f7fbf7; color: #122019; }
+.agreement-header { background: linear-gradient(112deg,#46874a,#347642); color: #fff; }
+.agreement-body { flex: 1; height: 0; min-height: 0; }
+.agreement-paper { margin: 10px; padding: 15px 13px; border: 1px solid #e3ece3; border-radius: 13px; background: #fff; color: #25352a; font-size: 14px; line-height: 1.7; }
+.agreement-paper-title { display: block; margin: 0 0 10px; color: #122019; text-align: center; font-size: 18px; font-weight: 750; line-height: 1.35; }
+.agreement-paper-note { display: block; margin: 10px 0; padding: 8px 9px; border-radius: 7px; background: #edf6ed; color: #34503b; font-size: 13px; line-height: 1.55; }
+.agreement-clause { padding-inline-start: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agreement-clause + .agreement-clause { margin-top: 8px; }
+.agreement-clause > text { font-weight: 750; }
+.agreement-footer { padding: 8px 12px max(10px,env(safe-area-inset-bottom)); border-top: 1px solid #e3ece3; background: linear-gradient(to top, var(--page-edge-color), #fff var(--page-edge-height)); }
+.agreement-actions { display: flex; gap: 8px; }
+.agreement-actions .button { flex: 1; width: auto; margin: 0; min-height: 44px; padding: 5px 10px; border-radius: 23px; font-size: 15px; }
+.agreement-preview-note { display: block; color: #52635a; text-align: center; font-size: 13px; line-height: 1.4; }
+.signature-pad { display: block; box-sizing: border-box; width: 100%; height: clamp(120px,24vh,200px); background: #fcfefc; }

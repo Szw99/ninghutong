@@ -1,0 +1,144 @@
+<import src="../../common/order-card.wxml" />
+<import src="../../common/loading.wxml" />
+<wxs src="../../common/demo-text.wxs" module="demoText" />
+<view class="management admin-root--mobile">
+  <view class="manage-chrome patient-header" style="padding-top: {{navigationTop}}px">
+    <view class="manage-head patient-header-row">
+      <button wx:if="{{canGoBack}}" class="manage-system-back patient-header-back" aria-label="返回" bindtap="back">
+        <image src="/assets/patient/left-white.svg" mode="aspectFit" aria-hidden="true" />
+      </button>
+      <text class="manage-title patient-header-title" style="left: {{!accessBlocked && titleCenter ? titleCenter + 'px' : '50%'}}">{{accessBlocked ? '管理端' : '订单列表'}}</text>
+      <button wx:if="{{!accessBlocked}}" class="bell admin-notice-button" style="right: {{noticeRight}}px" aria-label="新单提醒" bindtap="openNotice" disabled="{{openingOrder}}">
+        <image class="admin-svg" src="/assets/demo-icons/bell-white.svg" mode="aspectFit" aria-hidden="true" />
+      </button>
+    </view>
+  </view>
+  <view wx:if="{{accessBlocked}}" class="manage-access-wrap">
+    <view class="manage-access">
+      <view class="manage-access-icon">
+        <image class="admin-svg" src="/assets/demo-icons/clipboard.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <text wx:if="{{accessMessage}}" class="manage-access-message">{{accessMessage}}</text>
+      <button wx:if="{{accessAction}}" class="admin-primary-button manage-login-button" disabled="{{loginBusy}}" bindtap="loginManager">{{loginBusy ? '正在登录…' : accessAction}}</button>
+    </view>
+  </view>
+  <scroll-view class="page-viewport" wx:else style="height: {{viewportHeight || ('calc(100vh - ' + systemHeight + 'px)')}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}" lower-threshold="36" bindscrolltolower="onReachBottom" refresher-enabled="{{!filterOpen && !noticeOpen}}" refresher-background="#f7fbf7" refresher-triggered="{{listRefreshing}}" bindrefresherrefresh="onPullDownRefresh">
+    <view class="admin-order-tabs" aria-label="订单分类">
+      <button wx:for="{{serviceTabs}}" wx:key="value" class="admin-order-tab {{service === item.value ? 'is-active' : ''}}" aria-selected="{{service === item.value}}" data-service="{{item.value}}" bindtap="changeService">{{item.label}}</button>
+    </view>
+    <view class="admin-content {{refreshFailed ? 'has-refresh-error' : ''}}">
+      <view class="admin-filters">
+        <view class="admin-search {{searchFocused ? 'is-focused' : ''}}">
+          <image class="admin-svg" src="/assets/demo-icons/search.svg" mode="aspectFit" aria-hidden="true" />
+          <input type="text" value="{{q}}" confirm-type="search" maxlength="80" aria-label="搜索订单号、姓名或电话" placeholder="搜索订单号、姓名或电话" placeholder-style="color:#4a6353" bindconfirm="submitSearch" bindinput="onSearch" bindfocus="focusSearch" bindblur="blurSearch" />
+        </view>
+        <button class="filter-trigger admin-filter-trigger {{status !== 'all' || service !== 'all' ? 'is-filtered' : ''}}" bindtap="openFilter" aria-expanded="{{filterOpen}}" aria-label="{{status !== 'all' || service !== 'all' ? '筛选，已有选中条件' : '筛选订单'}}">
+          <image class="admin-svg" src="/assets/demo-icons/filter.svg" mode="aspectFit" aria-hidden="true" />
+          <text>筛选</text>
+        </button>
+      </view>
+      <view class="admin-table-tools" wx:if="{{!needsIdentity && !failed && (!loading || orders.length)}}">
+        <template wx:if="{{loading && !blockingLoad}}" is="loadingStatus" data="{{message: '正在加载订单…'}}" />
+        <text wx:else>共 {{total}} 笔订单</text>
+        <button class="admin-text-button" disabled="{{!searchActive && status === 'all' && service === 'all'}}" bindtap="clearFilters">清除筛选</button>
+      </view>
+      <view class="admin-empty" wx:if="{{failed}}">
+        <text>{{failed}}</text>
+        <button class="admin-outline-button" bindtap="retryList">重新加载</button>
+      </view>
+      <view class="admin-empty" wx:elif="{{loading && !orders.length && !blockingLoad}}"><template is="loadingStatus" data="{{message: '正在加载订单…'}}" /></view>
+      <view class="admin-empty" wx:elif="{{!loading && !orders.length}}">
+        <image class="admin-svg" src="/assets/demo-icons/inbox.svg" mode="aspectFit" aria-hidden="true" />
+        <text class="admin-empty-title">暂无符合条件的订单</text>
+        <text>可以修改搜索词或清除筛选。</text>
+      </view>
+      <block wx:elif="{{orders.length}}">
+        <view class="admin-card-list">
+          <block wx:for="{{orders}}" wx:key="id"><template is="orderCard" data="{{order: item, actionsBusy: filterPending || openingOrder}}" /></block>
+        </view>
+        <view class="admin-list-tail" wx:if="{{loadingMore && !blockingLoad}}"><template is="loadingStatus" data="{{message: '正在加载更多…'}}" /></view>
+        <view class="admin-list-tail" wx:elif="{{moreFailed}}">
+          <text>{{moreFailed}}</text>
+          <button class="admin-text-button" bindtap="retryMore">重试</button>
+        </view>
+        <view class="admin-list-end" wx:elif="{{hasMore}}" aria-hidden="true"></view>
+      </block>
+    </view>
+  </scroll-view>
+  <view class="admin-list-refresh" wx:if="{{!accessBlocked && refreshFailed && orders.length}}" role="alert">
+    <text>{{refreshFailed}}</text>
+    <button class="admin-text-button" bindtap="retryRefresh">重新加载</button>
+  </view>
+  <view class="sheet-overlay" wx:if="{{!accessBlocked && filterOpen}}" style="padding-top: {{navigationTop + 8}}px">
+    <view class="sheet-backdrop" bindtap="cancelFilter" catchtouchmove="keepSheet"></view>
+    <view class="sheet admin-notice-sheet" role="dialog" aria-label="筛选订单">
+      <view class="admin-panel-header">
+        <text class="admin-panel-title">筛选订单</text>
+        <button class="admin-icon-button" aria-label="关闭" bindtap="cancelFilter">
+          <image class="admin-svg" src="/assets/demo-icons/close.svg" mode="aspectFit" aria-hidden="true" />
+        </button>
+      </view>
+      <scroll-view class="management-sheet-body" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+        <view class="admin-sheet-options">
+          <view class="admin-sheet-group">
+            <text class="admin-sheet-label">服务类型</text>
+            <view class="admin-sheet-grid">
+              <button wx:for="{{filterServices}}" wx:key="value" class="sheet-option {{draftService === item.value ? 'chosen' : ''}}" data-service="{{item.value}}" aria-selected="{{draftService === item.value}}" bindtap="chooseFilterService">{{item.label}}</button>
+            </view>
+          </view>
+          <view class="admin-sheet-group">
+            <text class="admin-sheet-label">订单状态</text>
+            <view class="admin-sheet-grid">
+              <button wx:for="{{statuses}}" wx:key="value" class="sheet-option {{draftStatus === item.value ? 'chosen' : ''}}" data-status="{{item.value}}" aria-selected="{{draftStatus === item.value}}" bindtap="chooseFilter">{{item.label}}</button>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="admin-panel-actions">
+        <button class="admin-primary-button" bindtap="applyFilter">查看结果</button>
+      </view>
+    </view>
+  </view>
+  <view class="sheet-overlay" wx:if="{{!accessBlocked && noticeOpen}}" style="padding-top: {{navigationTop + 8}}px">
+    <view class="sheet-backdrop" bindtap="closeNotice" catchtouchmove="keepSheet"></view>
+    <view class="sheet admin-notice-sheet" role="dialog" aria-label="新单提醒">
+      <view class="admin-panel-header">
+        <view><text class="admin-panel-title">新单提醒</text><text class="admin-panel-subtitle">最近提交的订单</text></view>
+        <button class="admin-icon-button" aria-label="关闭" bindtap="closeNotice">
+          <image class="admin-svg" src="/assets/demo-icons/close.svg" mode="aspectFit" aria-hidden="true" />
+        </button>
+      </view>
+      <scroll-view class="management-sheet-body" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+        <view class="admin-panel-body">
+          <view wx:if="{{!noticeBusy && noticeFailed}}" role="alert">
+            <view class="admin-notice-empty">{{noticeFailed}}</view>
+            <button class="admin-outline-button" wx:if="{{noticeNeedsIdentity}}" bindtap="tryIdentity">登录</button>
+            <button class="admin-outline-button" wx:else bindtap="retryNotice">重新加载</button>
+          </view>
+          <view class="admin-notice-empty" wx:elif="{{!noticeBusy && !recent.length}}">暂无订单</view>
+          <view class="admin-recent-orders" wx:if="{{recent.length}}">
+            <button class="notice-order admin-recent-order-button" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="openRecent" disabled="{{noticeBusy || openingOrder}}">
+              <view class="admin-notice-brief">
+                <text class="admin-recent-place">{{item.location || '—'}}</text>
+                <view class="admin-recent-meta">
+                  <text class="admin-recent-contact">{{item.typeText}} · {{item.contact || '联系人未填'}}</text>
+                  <text class="admin-recent-time">{{demoText.shortDate(item.timeText)}}</text>
+                </view>
+              </view>
+              <image class="admin-svg" src="/assets/demo-icons/chevron.svg" mode="aspectFit" aria-hidden="true" />
+            </button>
+          </view>
+          <view class="admin-notice-subscriptions" wx:if="{{noticeTemplateIds.length && !noticeFailed}}">
+            <button class="admin-outline-button" bindtap="subscribeToNotice" disabled="{{noticeSubscribeBusy}}">订阅微信提醒</button>
+            <text wx:if="{{noticeSubscribeMessage}}" class="admin-notice-subscription-feedback" role="status">{{noticeSubscribeMessage}}</text>
+          </view>
+          <view class="admin-note" wx:else>当前仅支持在小程序内查看新单。</view>
+        </view>
+      </scroll-view>
+      <view class="admin-panel-actions">
+        <button class="admin-primary-button" bindtap="showAll">查看全部订单</button>
+      </view>
+    </view>
+  </view>
+</view>
+<page-loading message="{{loginBusy ? '正在登录…' : openingOrder ? '正在打开订单…' : noticeOpen && noticeBusy ? '正在加载新单提醒…' : blockingLoad ? (loadingMore ? '正在加载更多…' : '正在加载订单…') : ''}}" />

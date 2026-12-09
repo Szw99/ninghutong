@@ -1,0 +1,168 @@
+<import src="../../common/loading.wxml" />
+<import src="../../common/patient-chrome.wxml" />
+<import src="../../common/hospital-agreement.wxml" />
+<wxs src="../../common/demo-text.wxs" module="demoText" />
+<template name="detailField">
+  <view class="demo-detail-row {{wide ? 'demo-detail-row-wide' : ''}}">
+    <text class="demo-detail-label">{{label}}</text>
+    <text class="demo-detail-value" selectable>{{value || '—'}}</text>
+  </view>
+</template>
+<template name="hospitalSchedule">
+  <template is="detailField" data="{{label: '护理开始日期', value: demoText.date(quote.startDate)}}" />
+  <template is="detailField" data="{{label: '预付天数', value: quote.prepaidDays + ' 天'}}" />
+</template>
+<view class="demo-detail {{managed ? 'admin-root--mobile managed-detail' : 'patient-detail'}}">
+  <template is="patientHeader" data="{{title: '订单详情', statusInset: headerInset, titleShift: headerTitleShift, backLabel: managed ? '返回订单列表' : '返回订单'}}" />
+  <scroll-view class="page-viewport" style="height: {{viewportHeight || ('calc(100vh - ' + (headerInset + 44) + 'px)')}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+    <view class="demo-detail-body {{managed && order ? 'has-actions' : ''}}" aria-busy="{{busy || refreshing}}">
+      <view class="admin-empty" wx:if="{{!busy && failed}}">
+        <text>{{failed}}</text>
+        <button class="button outline" wx:if="{{needsIdentity}}" bindtap="selectIdentity">登录</button>
+        <button class="button outline" wx:else bindtap="retryDetails">重新加载</button>
+      </view>
+
+      <block wx:elif="{{managed && order}}">
+        <view class="admin-order-summary admin-order-summary--{{order.status}}">
+          <text class="admin-order-summary-title">{{order.statusText}}</text>
+        </view>
+        <view class="admin-detail-group">
+          <view class="admin-detail-group-title">
+            <view class="admin-detail-section-icon">
+              <image class="admin-svg" src="{{order.type === 'home' ? '/assets/demo-icons/home.svg' : '/assets/demo-icons/bed.svg'}}" mode="aspectFit" aria-hidden="true" />
+            </view>
+            <text>服务信息</text>
+          </view>
+          <template is="detailField" data="{{label: '服务类型', value: order.typeText}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: '陪护项目', value: order.quoteDisplay.name}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: '计费标准', value: order.quoteDisplay.unitPriceText}}" />
+          <template wx:if="{{order.quoteDisplay.prepaidDays}}" is="hospitalSchedule" data="{{quote: order.quoteDisplay}}" />
+          <template is="detailField" data="{{label: '被照护人', value: order.patient}}" />
+          <template is="detailField" data="{{label: order.type === 'home' ? '服务地址' : '住院信息', value: order.type === 'home' ? order.address : order.location}}" />
+          <template wx:if="{{order.type === 'home' && order.floor}}" is="detailField" data="{{label: '楼层或门牌补充', value: order.floor}}" />
+          <template wx:if="{{order.selfCare || order.type === 'hospital'}}" is="detailField" data="{{label: '自理程度', value: order.selfCare}}" />
+          <template wx:if="{{order.type === 'hospital'}}" is="detailField" data="{{label: '期望护工性别', value: order.gender}}" />
+          <template wx:if="{{order.note}}" is="detailField" data="{{label: '下单备注', value: order.note}}" />
+        </view>
+        <view class="admin-detail-group">
+          <view class="admin-detail-group-title">
+            <view class="admin-detail-section-icon"><image class="admin-svg" src="/assets/demo-icons/user.svg" mode="aspectFit" aria-hidden="true" /></view>
+            <text>联系人信息</text>
+          </view>
+          <template is="detailField" data="{{label: '联系人', value: order.contact}}" />
+          <template is="detailField" data="{{label: '联系电话', value: order.phone}}" />
+        </view>
+        <view class="admin-detail-group">
+          <view class="admin-detail-group-title">
+            <view class="admin-detail-section-icon"><image class="admin-svg" src="/assets/demo-icons/clipboard.svg" mode="aspectFit" aria-hidden="true" /></view>
+            <text>订单信息</text>
+          </view>
+          <template is="detailField" data="{{label: '订单编号', value: order.id, wide: true}}" />
+          <template is="detailField" data="{{label: '提交时间', value: demoText.date(order.timeText)}}" />
+          <template wx:if="{{order.agreementSigned}}" is="detailField" data="{{label: '服务知情同意书', value: '已签字'}}" />
+          <template is="detailField" data="{{label: '付款情况', value: order.type === 'home' ? '线下确认' : order.payment === 'paid' ? (order.demo ? '测试付款' : '已付款') : order.payment === 'refunded' ? (order.demo ? '退款测试完成' : '已退款') : '—'}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: order.quoteDisplay.prepaidDays ? (order.demo ? '测试预付金额' : '预付金额') : (order.demo ? '测试金额' : '金额'), value: order.quoteDisplay.totalText}}" />
+          <template wx:elif="{{order.type === 'hospital' && order.amount > 0}}" is="detailField" data="{{label: order.demo ? '测试金额' : '金额', value: demoText.amount(order.amount)}}" />
+          <template wx:if="{{order.refundReason}}" is="detailField" data="{{label: '退款原因', value: order.refundReason}}" />
+        </view>
+      </block>
+
+      <block wx:elif="{{order}}">
+        <view class="patient-detail-card">
+          <view class="patient-detail-card-title">
+            <view class="patient-detail-icon"><image class="admin-svg" src="{{order.type === 'hospital' ? '/assets/demo-icons/hospital.svg' : '/assets/demo-icons/home.svg'}}" mode="aspectFit" aria-hidden="true" /></view>
+            <text>服务信息</text>
+          </view>
+          <template is="detailField" data="{{label: '被照护人', value: order.patient}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: '陪护项目', value: order.quoteDisplay.name}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: '计费标准', value: order.quoteDisplay.unitPriceText}}" />
+          <template wx:if="{{order.quoteDisplay.prepaidDays}}" is="hospitalSchedule" data="{{quote: order.quoteDisplay}}" />
+          <template is="detailField" data="{{label: order.type === 'hospital' ? '住院信息' : '服务地址', value: order.patientLocation}}" />
+          <template wx:if="{{order.selfCare}}" is="detailField" data="{{label: '自理程度', value: order.selfCare}}" />
+          <template wx:if="{{order.type === 'hospital'}}" is="detailField" data="{{label: '希望的护工性别', value: order.gender}}" />
+          <template is="detailField" data="{{label: '联系人', value: order.contact}}" />
+          <template is="detailField" data="{{label: '联系电话', value: order.phone}}" />
+          <template wx:if="{{order.note}}" is="detailField" data="{{label: '备注', value: order.note}}" />
+        </view>
+        <view class="patient-detail-card">
+          <view class="patient-detail-card-title">
+            <view class="patient-detail-icon"><image class="admin-svg" src="/assets/demo-icons/clipboard.svg" mode="aspectFit" aria-hidden="true" /></view>
+            <text>订单记录</text>
+          </view>
+          <template is="detailField" data="{{label: '订单编号', value: order.id, wide: true}}" />
+          <template is="detailField" data="{{label: '提交时间', value: order.timeText}}" />
+          <template wx:if="{{order.type === 'home'}}" is="detailField" data="{{label: '收费方式', value: '回电确认，线下收费'}}" />
+          <template wx:else is="detailField" data="{{label: '付款情况', value: order.displayPayment}}" />
+          <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: order.quoteDisplay.prepaidDays ? (order.demo ? '测试预付金额' : '预付金额') : (order.demo ? '测试金额' : '金额'), value: order.quoteDisplay.totalText}}" />
+          <template wx:if="{{order.refundReason}}" is="detailField" data="{{label: '退款原因', value: order.refundReason}}" />
+          <button wx:if="{{order.agreementSigned}}" class="signed-agreement-link" bindtap="openAgreementEvidence">
+            <text>服务知情同意书</text><text>已签字</text><image src="/assets/patient/chevron.svg" aria-hidden="true" />
+          </button>
+        </view>
+        <button id="detail-apply-refund" class="button outline detail-refund-action" wx:if="{{canApplyRefund}}" bindtap="openRefund">申请退款</button>
+        <button id="hospital-reorder" class="button primary detail-reorder-action" wx:if="{{canReorder}}" bindtap="reorder">重新下单</button>
+      </block>
+    </view>
+  </scroll-view>
+
+  <view class="detail-feedback {{managed ? 'detail-feedback-managed' : ''}}" wx:if="{{order && !refundOpen && !blockingRefresh && (refreshing || refreshFailed)}}" role="status">
+    <template wx:if="{{refreshing}}" is="loadingStatus" data="{{message: '正在更新订单…'}}" />
+    <text wx:else>{{refreshFailed}}</text>
+    <button wx:if="{{!refreshing && refreshFailed}}" class="button text-button" bindtap="retryDetails">重试</button>
+  </view>
+
+  <view class="admin-detail-actions admin-panel-actions" wx:if="{{managed && order}}">
+    <button class="admin-primary-button" wx:if="{{order.dialPhone}}" bindtap="callContact">
+      <image class="admin-svg" src="/assets/demo-icons/phone-white.svg" mode="aspectFit" aria-hidden="true" />拨打电话
+    </button>
+    <button class="admin-outline-button" wx:else bindtap="backToHome">返回列表</button>
+  </view>
+  <view class="patient-overlay patient-transaction-overlay refund-overlay" wx:if="{{refundOpen && order && !busy}}" style="--dialog-top: {{dialogTop}}px; --dialog-window-height: {{windowHeight}}">
+    <view class="patient-dialog refund-dialog" role="dialog" aria-label="申请退款">
+      <scroll-view class="refund-dialog-scroll" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+        <view class="patient-dialog-head"><text>申请退款</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{refundBusy}}" bindtap="closeRefund"><image src="/assets/patient/close.svg" /></button></view>
+        <view class="patient-dialog-body">
+          <text>{{order.demo ? '本次申请用于联调，无资金变动。' : '提交后可在订单详情查看申请状态。'}}</text>
+          <view class="refund-field">
+            <label for="refund-reason">退款原因 <text class="refund-required">*</text></label>
+            <textarea id="refund-reason" class="refund-reason {{refundError ? 'invalid' : ''}} {{refundActive ? 'field-active' : ''}}" aria-required="true" aria-invalid="{{!!refundError}}" value="{{refundReason}}" placeholder="请填写退款原因" placeholder-class="refund-placeholder" maxlength="200" fixed="{{true}}" cursor-spacing="28" focus="{{refundFocus}}" disabled="{{refundBusy}}" bindinput="onRefundInput" bindfocus="onRefundFocus" bindblur="onRefundBlur" />
+            <text wx:if="{{refundError}}" class="inline-error" role="alert">{{refundError}}</text>
+          </view>
+          <button wx:if="{{refundNeedsIdentity}}" class="button primary" bindtap="selectIdentity">登录</button>
+          <button wx:else id="submit-refund" class="button primary {{refundBusy ? 'is-busy' : ''}}" aria-busy="{{refundBusy}}" disabled="{{refundBusy}}" bindtap="submitRefund">
+            <text>提交退款申请</text>
+          </button>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>
+<view class="agreement-overlay" wx:if="{{agreementOpen}}" role="dialog" aria-label="已签服务知情同意书">
+  <view class="agreement-header" style="padding-top: {{headerInset}}px">
+    <view class="patient-header-row">
+      <button class="patient-header-back" aria-label="返回订单详情" bindtap="closeAgreementEvidence"><image src="/assets/patient/left-white.svg" /></button>
+      <text class="patient-header-title">服务知情同意书</text>
+    </view>
+  </view>
+  <scroll-view class="agreement-body" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+    <view class="agreement-paper" wx:if="{{agreementError}}">
+      <text>{{agreementError}}</text><button class="button text-button" bindtap="openAgreementEvidence">重试</button>
+    </view>
+    <block wx:if="{{agreementEvidence}}">
+      <template is="hospitalAgreement" data="{{agreement: agreementEvidence.agreement}}" />
+      <view class="agreement-paper">
+        <text class="agreement-paper-title">签字记录</text>
+        <template wx:if="{{agreementEvidence.signature.name}}" is="detailField" data="{{label: '签名人', value: agreementEvidence.signature.name}}" />
+        <template is="detailField" data="{{label: '签字时间', value: agreementEvidence.timeText}}" />
+        <template wx:if="{{agreementEvidence.quoteDisplay}}" is="detailField" data="{{label: '下单计费标准', value: agreementEvidence.quoteDisplay.unitPriceText}}" />
+        <block wx:if="{{agreementEvidence.quoteDisplay.prepaidDays}}">
+          <template is="hospitalSchedule" data="{{quote: agreementEvidence.quoteDisplay}}" />
+          <template is="detailField" data="{{label: order.demo ? '测试预付金额' : '预付金额', value: agreementEvidence.quoteDisplay.totalText}}" />
+        </block>
+        <canvas class="signature-pad order-signature-pad" id="order-signature" canvas-id="order-signature" aria-label="已保存的手写签名" />
+      </view>
+    </block>
+  </scroll-view>
+  <view class="agreement-footer agreement-actions"><button class="button primary" bindtap="closeAgreementEvidence">返回订单</button></view>
+</view>
+<page-loading message="{{agreementBusy ? '正在加载已签协议…' : refundBusy ? (checkingRefund ? '正在查询退款申请…' : '正在提交退款申请…') : openingPage ? '正在打开…' : busy || blockingRefresh ? '正在加载订单详情…' : ''}}" />

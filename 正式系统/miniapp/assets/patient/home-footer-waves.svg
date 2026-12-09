@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="home-footer-left" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#b6ddb9"/><stop offset="1" stop-color="#e8f4df"/>
+        </linearGradient>
+        <linearGradient id="home-footer-right" x1="0" y1="0" x2=".95" y2="1">
+          <stop stop-color="#e2f1d6"/><stop offset=".56" stop-color="#c0e3b3"/><stop offset="1" stop-color="#8ec686"/>
+        </linearGradient>
+        <linearGradient id="home-footer-fade" x2="0" y2="1">
+          <stop stop-color="#c4dfb5" stop-opacity="0"/><stop offset=".9" stop-color="#c4dfb5"/><stop offset="1" stop-color="#c4dfb5"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 19C72 0 124 7 183 21S269 28 322 18S376 12 400 15V36H0Z" fill="url(#home-footer-left)"/>
+      <path d="M128 36C177 27 232 13 280 12S356 19 400 9V36Z" fill="#dcefd9" opacity=".82"/>
+      <path d="M176 36C210 32 246 34 284 24S354 0 400 2V36Z" fill="url(#home-footer-right)"/>
+      <path d="M0 25H400V36H0Z" fill="url(#home-footer-fade)"/>
+    </svg>

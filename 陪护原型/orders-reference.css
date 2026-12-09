@@ -1,0 +1,283 @@
+.workspace[data-mode="patient"][data-route="success"] .mini-header {
+  display: none;
+}
+
+.workspace[data-mode="patient"][data-route="orders"] .mini-nav { display: none; }
+
+.workspace[data-mode="patient"]:is([data-route="orders"], [data-route="detail"], [data-route="success"]) .mini-content {
+  background: #f7fbf7;
+}
+
+.orders-reference-screen, .result-reference-screen {
+  --result-green: #367a43;
+  --result-ink: #131c16;
+  --result-muted: #4a574e;
+  --result-line: #e9eee9;
+  width: min(calc(100% - 28px), 470px);
+  color: var(--result-ink);
+  padding-block: 12px 30px;
+}
+
+.orders-reference-screen .tabs {
+  gap: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border-bottom: 1px solid var(--result-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.orders-reference-screen .tabs button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 3px 5px;
+  border-radius: 0;
+  font-size: clamp(15px, 4.6cqw, 19px);
+  font-weight: 700;
+  color: var(--result-ink);
+}
+
+.orders-reference-screen .tabs button[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--result-green);
+}
+
+.orders-reference-screen .tabs button[aria-pressed="true"]::after {
+  position: absolute;
+  right: 25%;
+  bottom: -1px;
+  left: 25%;
+  height: 3px;
+  border-radius: 4px;
+  background: #008c3c;
+  content: "";
+}
+
+.orders-reference-screen .user-orders { gap: 10px; }
+
+.orders-reference-screen .order-tile {
+  gap: 9px;
+  padding: 12px 13px;
+  border-color: #e3ece3;
+  border-radius: 17px;
+  box-shadow: 0 6px 18px #14291a0a;
+  color: var(--result-ink);
+  cursor: pointer;
+}
+
+.orders-reference-screen .order-tile:hover { border-color: #a9cbb0; }
+.orders-reference-screen .order-tile-top { gap: 7px; }
+.orders-reference-screen .order-name { gap: 8px; min-width: 0; }
+.orders-reference-screen .order-name strong { color: var(--result-ink); font-size: clamp(17px, 4.8cqw, 20px); font-weight: 800; }
+
+.orders-reference-symbol {
+  flex: 0 0 auto;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  background: #edf6ed;
+  color: #06773a;
+}
+
+.orders-reference-symbol.is-home { color: #a86e14; background: #fbf2df; }
+.orders-reference-symbol.is-home svg { fill: currentColor; }
+.orders-reference-symbol.is-home svg path:last-child { fill: #fff; stroke: #fff; }
+.orders-reference-symbol svg { width: 22px; height: 22px; }
+.orders-reference-screen .order-badge { padding: 6px 8px; border-radius: 8px; font-size: 12px; }
+.orders-reference-screen .order-badge:is(.paid, .reserved, .submitted) { background: #e6f2e5; color: #2c593e; }
+.orders-reference-screen .order-badge.refundRequested { background: #fff0ef; color: #a62d34; }
+.orders-reference-screen .order-badge.refunded { background: #eeefea; color: #4b5b54; }
+
+.orders-reference-screen .order-card-details {
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--result-line);
+}
+
+.orders-reference-screen :is(.orders-reference-row, .order-date) {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  color: var(--result-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.orders-reference-screen .order-date svg { display: none; }
+.orders-reference-screen :is(.orders-reference-row strong, .order-date time) {
+  min-width: 0;
+  color: var(--result-ink);
+  font-weight: 610;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.orders-reference-screen .order-tile-bottom {
+  justify-content: end;
+  padding-top: 0;
+  border: 0;
+}
+
+.orders-reference-screen .order-tile-bottom :is(.order-details-action, .orders-reference-refund) {
+  min-height: 44px;
+  padding: 5px 15px;
+  border: 1px solid #d9e9d9;
+  border-radius: 22px;
+  background: #edf6ed;
+  color: #276235;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.orders-reference-screen .order-tile-bottom .orders-reference-refund {
+  border-color: #edd4d0;
+  background: #fff;
+  color: #ae2520;
+}
+
+.orders-reference-screen .order-tile-bottom button:hover { background: #f2f7f2; }
+.orders-reference-screen .order-tile-bottom .orders-reference-refund:hover { background: #fff1ef; }
+
+.result-reference-screen {
+  display: grid;
+  min-height: 100%;
+  align-content: center;
+  padding-block: 22px 42px;
+}
+
+.result-reference-screen .success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.result-reference-screen .success-card h1 {
+  color: var(--result-ink);
+  font-size: clamp(25px, 7.5cqw, 32px);
+  font-weight: 840;
+  line-height: 1.26;
+}
+
+.result-reference-screen .success-card > p {
+  max-width: 21em;
+  color: #29342c;
+  font-size: clamp(14px, 4.1cqw, 16px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.result-reference-screen .success-icon {
+  width: 82px;
+  height: 82px;
+  margin: 0 0 4px;
+  background: linear-gradient(145deg, #62a766, var(--result-green));
+  box-shadow: 0 5px 14px #367a4330;
+}
+
+.result-reference-screen .success-icon svg { width: 40px; height: 40px; stroke-width: 2.4; }
+
+.result-reference-screen .result-reference-number {
+  width: 100%;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4a574e;
+  font-size: 13px;
+}
+
+.result-reference-screen .result-reference-number small { margin: 0; color: inherit; font-size: inherit; }
+
+.result-reference-help {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
+  gap: 8px;
+  align-items: center;
+  min-height: 56px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 13px;
+  background: #eaf7ed;
+  color: #175732;
+  text-align: left;
+}
+
+.result-reference-help:hover { background: #dff1e2; }
+.result-reference-help svg { width: 20px; height: 20px; }
+.result-reference-help > span:first-child { display: grid; place-items: center; }
+.result-reference-help b, .result-reference-help small { display: block; }
+.result-reference-help b { font-size: 15px; }
+.result-reference-help small { color: #3a5241; font-size: 13px; }
+
+.result-reference-screen .success-actions { gap: 9px; margin-top: 4px; padding: 0; }
+
+.result-reference-screen .success-actions .button {
+  min-height: 49px;
+  border-radius: 26px;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.result-reference-screen .success-actions .button-main { background: var(--result-green); border-color: var(--result-green); }
+.result-reference-screen .success-actions .button-main:hover { background: #006c2f; }
+.result-reference-screen .success-actions .button-secondary { background: #fff; border-color: var(--result-green); color: #075528; }
+.result-reference-screen .success-actions .button-secondary:hover { background: #edf7ee; }
+
+@container (max-width: 350px) {
+  .orders-reference-screen .order-tile { padding-inline: 11px; }
+  .orders-reference-symbol { width: 27px; }
+  .orders-reference-symbol svg { width: 24px; height: 24px; }
+  .orders-reference-screen :is(.orders-reference-row, .order-date) { grid-template-columns: 68px minmax(0, 1fr); font-size: 14px; }
+  .result-reference-screen .success-card { padding-inline: 0; }
+}
+
+.workspace[data-mode="patient"][data-route="detail"] .detail-screen {
+  width: min(calc(100% - 22px), 476px);
+  padding-block: 10px 18px;
+}
+
+.detail-screen .detail-heading, .detail-screen .form-card {
+  margin-bottom: 10px;
+  padding: 12px 13px;
+  border: 1px solid #e3ece3;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 3px 9px #385a3910;
+}
+
+.detail-screen .detail-heading { gap: 10px; }
+.detail-screen .detail-heading .flow-icon, .detail-screen .form-section-icon {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  background: #edf6ed;
+  color: #367a43;
+}
+
+.detail-screen .detail-heading--refundRequested .flow-icon { color: #a42e35; background: #faedeb; }
+.detail-screen .detail-heading--refunded .flow-icon { color: #596862; background: #eef1ee; }
+.detail-screen .detail-heading .flow-icon svg, .detail-screen .form-section-icon svg { width: 20px; height: 20px; }
+.detail-screen .detail-heading h1 { font-size: 21px; }
+.detail-screen .form-section-heading { margin-bottom: 5px; font-size: 18px; }
+.detail-screen .detail-rows > div { padding-block: 7px; font-size: 14px; }
+.detail-screen [data-go="refund"] { border-color: #edd4d0; color: #ae2520; }
+
+.care-dialog:has(#refund-form) { border-color: #e3ece3; border-radius: 17px; }
+.care-dialog:has(#refund-form) .dialog-head .back-button { background: #edf6ed; border-color: #e3ece3; }
+#refund-form .button-main { min-height: 44px; border-radius: 24px; background: #367a43; }

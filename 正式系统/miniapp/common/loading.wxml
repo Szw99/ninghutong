@@ -1,0 +1,6 @@
+<template name="loadingStatus">
+  <view class="care-loading" role="status">
+    <view class="care-spinner" aria-hidden="true"></view>
+    <text>{{message}}</text>
+  </view>
+</template>

@@ -1,0 +1,12 @@
+<scroll-view class="page-viewport" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+  <view class="shell">
+    <view class="card auth-card" wx:if="{{local}}">
+      <view class="section-title">本机登录</view>
+      <button wx:for="{{choices}}" wx:key="id" class="button {{active === item.id ? 'primary' : 'outline'}}" disabled="{{busy}}" data-identity="{{item.id}}" bindtap="selectIdentity">{{item.title}}</button>
+      <button wx:if="{{active}}" class="button text-button" disabled="{{busy}}" bindtap="signOut">退出登录</button>
+      <view class="inline-error" wx:if="{{failed}}">{{failed}}</view>
+    </view>
+    <view class="card neutral" wx:else>请从服务入口使用微信登录。</view>
+  </view>
+</scroll-view>
+<page-loading message="{{busy ? '正在处理账号…' : ''}}" />

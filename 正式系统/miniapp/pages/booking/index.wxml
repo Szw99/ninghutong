@@ -1,0 +1,19 @@
+<import src="../../common/patient-chrome.wxml" />
+<import src="../../common/patient-form.wxml" />
+<template is="patientHeader" data="{{title: '居家陪护', statusInset: statusInset}}" />
+<scroll-view class="page-viewport" style="height: {{viewportHeight}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+  <view class="patient-booking reference-home">
+    <view class="patient-form-card" wx:for="{{groups}}" wx:for-item="group" wx:key="title">
+      <template is="formHeading" data="{{title: group.title, icon: group.icon}}" />
+      <block wx:for="{{group.fields}}" wx:for-item="field" wx:key="name">
+        <template is="patientField" data="{{field: field, values: values, errors: errors, focusName: focusName, activeName: activeName, noteCount: noteCount, locked: busy || submissionPending}}" />
+      </block>
+    </view>
+    <view class="reference-home-payment"><image src="/assets/patient/info.svg" aria-hidden="true" /><text>护理公司将回电确认上门时间、服务内容及费用，费用线下办理。</text></view>
+    <view wx:if="{{failed}}" id="booking-submit-feedback" class="form-submit-feedback" aria-live="polite">{{failed}}</view>
+  </view>
+</scroll-view>
+<view class="bottom-bar patient-booking-dock">
+  <button class="button primary button-main {{busy ? 'is-busy' : ''}}" bindtap="submit" aria-busy="{{busy}}" disabled="{{busy}}">{{submissionPending ? '重试提交' : '提交预约'}}</button>
+</view>
+<page-loading message="{{busy ? (submitStage === 'authorizing' ? '微信登录中…' : submitStage === 'checking' ? '正在查询提交结果…' : '正在提交预约…') : ''}}" />

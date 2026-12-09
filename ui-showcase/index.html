@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN" data-design="after" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="平煤集团总医院陪护项目的交互设计与界面组件演示。">
+  <title>陪护设计系统 · 平煤集团总医院</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 8.7c0 4.3-8.8 9.6-8.8 9.6S3.2 13 3.2 8.7a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"/><path d="M5 12h4l1.5-3 2.2 5 1.3-2H19"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.6 8.5 8.5 0 1 0 20.5 14.5Z"/></symbol>
+    <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/></symbol>
+    <symbol id="i-hospital" viewBox="0 0 24 24"><path d="M3 21h18M5 21V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15M10 21v-5h4v5m-4-11h4m-2-2v4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm6 11v-7h6v7"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 12h8m-8 4h5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7.4 3H4.7A1.7 1.7 0 0 0 3 4.8 17 17 0 0 0 19.2 21a1.7 1.7 0 0 0 1.8-1.7v-2.7c0-.7-.5-1.2-1.2-1.4l-3.2-.7-1.7 1.7a13 13 0 0 1-7-7l1.7-1.7-.7-3.2A1.4 1.4 0 0 0 7.4 3Z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2 7-2 8h16c0-1-2-2-2-8m-8 11a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-6 4 12 3-6h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" style="fill:var(--icon-ground,var(--surface))"/><circle cx="15" cy="17" r="2.2" style="fill:var(--icon-ground,var(--surface))"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.1"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <header class="site-header">
+    <div class="frame header-row">
+      <a class="brand" href="#top">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span>
+        <span>陪护设计系统</span>
+      </a>
+      <nav class="site-links" aria-label="页面导航">
+        <a href="#foundations">设计基础</a>
+        <a href="#components">交互组件</a>
+        <a href="#icons">图标</a>
+      </nav>
+      <div class="appearance segmented" role="group" aria-label="演示外观">
+        <button type="button" data-set-theme="system" aria-label="跟随系统" aria-pressed="true" title="跟随系统"><svg class="icon" aria-hidden="true"><use href="#i-display"/></svg></button>
+        <button type="button" data-set-theme="light" aria-label="浅色模式" aria-pressed="false" title="浅色模式"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button type="button" data-set-theme="dark" aria-label="深色模式" aria-pressed="false" title="深色模式"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="frame">
+    <section class="compare" id="top" aria-labelledby="compare-title">
+      <div>
+        <h2 id="compare-title">前后对比</h2>
+        <p data-design-status>已应用优化后的设计。切换时保留组件状态。</p>
+      </div>
+      <div class="segmented compare-options" role="group" aria-label="前后对比">
+        <button type="button" data-set-design="before" aria-pressed="false">优化前</button>
+        <button type="button" data-set-design="after" aria-pressed="true">优化后</button>
+      </div>
+    </section>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">平煤集团总医院 · UI Showcase</p>
+        <h1 id="hero-title">把陪护安排得<br>清楚一点。</h1>
+        <p class="hero-summary">从选服务到填写预约，体验医院陪护与居家陪护共用的界面和交互。</p>
+        <div class="hero-actions">
+          <button class="button primary" type="button" data-dialog-open="booking-dialog">体验预约<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <a class="button quiet" href="#components">浏览组件<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
+        </div>
+      </div>
+      <div class="hero-stage">
+        <div class="preview-shell" aria-label="陪护服务实时预览">
+          <header class="preview-header">
+            <span class="preview-brand"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg> 陪护服务</span>
+            <button class="icon-button preview-menu-trigger" type="button" aria-label="陪护预览菜单" data-popover-trigger="preview-menu" aria-haspopup="menu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+            <div class="menu-popover" id="preview-menu" popover role="menu" aria-label="陪护预览菜单">
+              <button type="button" role="menuitem" data-menu-action="system">跟随系统外观</button>
+              <button type="button" role="menuitem" data-menu-action="info">查看演示说明</button>
+              <button type="button" role="menuitem" data-menu-action="reset">还原展示设置</button>
+            </div>
+          </header>
+          <div class="preview-content">
+            <div class="service-picker segmented" role="group" aria-label="预览服务类型">
+              <button type="button" data-service="hospital" aria-pressed="true">医院陪护</button>
+              <button type="button" data-service="home" aria-pressed="false">居家陪护</button>
+            </div>
+            <div class="preview-service">
+              <div class="service-symbol" aria-hidden="true">
+                <svg class="icon" data-service-panel="hospital"><use href="#i-hospital"/></svg>
+                <svg class="icon" data-service-panel="home" hidden><use href="#i-home"/></svg>
+              </div>
+              <div class="preview-message">
+                <h2 data-service-title>医院陪护</h2>
+                <p data-service-description>住院期间的日常生活照护</p>
+              </div>
+            </div>
+            <div class="preview-details">
+              <div><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span data-service-location>平煤集团总医院</span></div>
+              <div><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span data-service-next>填写住院信息后下单</span></div>
+            </div>
+            <button class="button secondary wide" type="button" data-dialog-open="booking-dialog">填写预约<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="button quiet preview-orders" type="button" data-dialog-open="orders-dialog">我的订单</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="foundations" aria-labelledby="foundations-title">
+      <div class="section-heading">
+        <h2 id="foundations-title">设计基础</h2>
+        <p>排版优先建立层次，颜色用来提示操作与状态。</p>
+      </div>
+      <div class="panel foundation-panel">
+        <div class="panel-cell">
+          <h3>字体排版</h3>
+          <div class="type-specimen" aria-label="字体示例">
+            <div class="sample-display">陪护服务</div>
+            <div class="sample-title">选择服务地点</div>
+            <div class="sample-body">先选择陪护类型，再填写预约信息。</div>
+          </div>
+          <div class="scale-control">
+            <label for="type-scale">示例字号</label>
+            <input id="type-scale" type="range" data-type-scale min="85" max="130" step="5" value="100">
+            <output for="type-scale" data-scale-output>100%</output>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <h3>语义颜色</h3>
+          <p class="note">点按色值可复制，色板随外观和对比模式变化。</p>
+          <div class="swatches" aria-label="语义色板">
+            <button type="button" data-copy="--bg" data-swatch="--bg"><span class="swatch" style="--sample-color:var(--bg)"></span><span>页面背景</span><code data-swatch-value>#F5F5F7</code><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button type="button" data-copy="--surface" data-swatch="--surface"><span class="swatch" style="--sample-color:var(--surface)"></span><span>内容表面</span><code data-swatch-value>#FFFFFF</code><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button type="button" data-copy="--text" data-swatch="--text"><span class="swatch" style="--sample-color:var(--text)"></span><span>主要文字</span><code data-swatch-value>#1D1D1F</code><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button type="button" data-copy="--accent" data-swatch="--accent"><span class="swatch" style="--sample-color:var(--accent)"></span><span>强调色</span><code data-swatch-value>#0066CC</code><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="components" aria-labelledby="components-title">
+      <div class="section-heading">
+        <h2 id="components-title">交互组件</h2>
+        <p>在同一套控件里试用功能，任意切换后继续当前操作。</p>
+      </div>
+      <div class="panel components-panel">
+        <div class="panel-cell">
+          <h3>按钮与弹窗</h3>
+          <div class="demo-buttons">
+            <button class="button primary" type="button" data-dialog-open="booking-dialog">填写预约</button>
+            <button class="button secondary" type="button" data-dialog-open="info-dialog">查看说明</button>
+            <button class="button quiet" type="button" data-feedback="反馈已显示">试用提示</button>
+            <button class="button quiet" type="button" data-dialog-open="admin-orders-dialog">查看管理端</button>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <h3>服务卡片</h3>
+          <div class="segmented component-services" role="group" aria-label="切换服务卡片">
+            <button type="button" data-service="hospital" aria-pressed="true">医院陪护</button>
+            <button type="button" data-service="home" aria-pressed="false">居家陪护</button>
+          </div>
+          <div class="service-card">
+            <div>
+              <strong data-service-title>医院陪护</strong>
+              <p data-service-description>住院期间的日常生活照护</p>
+            </div>
+            <button class="icon-button" type="button" data-dialog-open="booking-dialog" aria-label="为当前陪护服务填写预约"><svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></button>
+          </div>
+        </div>
+        <div class="panel-cell">
+          <h3>菜单与输入</h3>
+          <p class="note">输入框可检索图标，预约表单展示填写和校验。</p>
+          <div class="inline-tools">
+            <button type="button" class="button secondary" data-popover-trigger="component-menu" aria-haspopup="menu" aria-expanded="false">更多操作<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="menu-popover" id="component-menu" popover role="menu" aria-label="更多操作">
+              <button type="button" role="menuitem" data-menu-action="system">跟随系统外观</button>
+              <button type="button" role="menuitem" data-menu-action="info">查看演示说明</button>
+              <button type="button" role="menuitem" data-menu-action="reset">还原展示设置</button>
+            </div>
+            <a class="button quiet" href="#icons">试用检索</a>
+          </div>
+        </div>
+        <div class="panel-cell switch-cell">
+          <h3>开关</h3>
+          <div class="switch-row">
+            <div><span id="label-notifications">订单提醒</span><small data-notification-status>演示提醒已开启</small></div>
+            <button class="switch" type="button" role="switch" aria-labelledby="label-notifications" aria-checked="true" data-switch="notifications"><span class="switch-track"></span></button>
+          </div>
+          <div class="switch-row">
+            <div><span id="label-motion">减少动画</span><small>缩短页面的交互动效</small></div>
+            <button class="switch" type="button" role="switch" aria-labelledby="label-motion" aria-checked="false" data-switch="motion"><span class="switch-track"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section icon-section" id="icons" aria-labelledby="icons-title">
+      <div class="section-heading icons-heading">
+        <div><h2 id="icons-title">图标</h2><p>选择图标即可复制名称。</p></div>
+        <label class="search-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="visually-hidden">搜索图标</span><input type="search" data-search placeholder="搜索图标" autocomplete="off"></label>
+      </div>
+      <div class="panel icon-panel" aria-label="图标列表">
+        <div class="icon-grid">
+          <button class="icon-item" type="button" data-icon-item="医院 hospital" data-copy="医院"><svg class="icon" aria-hidden="true"><use href="#i-hospital"/></svg><span>医院</span></button>
+          <button class="icon-item" type="button" data-icon-item="居家 home" data-copy="居家"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>居家</span></button>
+          <button class="icon-item" type="button" data-icon-item="陪护 care heart" data-copy="陪护"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>陪护</span></button>
+          <button class="icon-item" type="button" data-icon-item="订单 clipboard" data-copy="订单"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg><span>订单</span></button>
+          <button class="icon-item" type="button" data-icon-item="电话 phone" data-copy="电话"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>电话</span></button>
+          <button class="icon-item" type="button" data-icon-item="提醒 bell" data-copy="提醒"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span>提醒</span></button>
+          <button class="icon-item" type="button" data-icon-item="地点 pin" data-copy="地点"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span>地点</span></button>
+          <button class="icon-item" type="button" data-icon-item="设置 sliders" data-copy="设置"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>设置</span></button>
+        </div>
+        <p class="empty" data-icon-empty hidden>没有匹配的图标。试试医院、电话或设置。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="frame site-footer">
+    <p>平煤集团总医院陪护项目 · 界面演示</p>
+    <a href="#top">回到顶部<svg class="icon" aria-hidden="true"><use href="#i-up-right"/></svg></a>
+  </footer>
+
+  <dialog class="dialog" id="booking-dialog" aria-labelledby="booking-title" aria-describedby="booking-description">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <div><p class="dialog-kicker" data-service-title>医院陪护</p><h2 id="booking-title">填写预约信息</h2></div>
+        <button type="button" class="icon-button" data-dialog-close aria-label="关闭预约弹窗"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <p id="booking-description" class="note">请填写示例资料。预约仅在这次演示中显示。</p>
+      <form id="booking-form" novalidate>
+        <div class="field">
+          <label for="booking-name">联系人</label>
+          <input id="booking-name" name="name" type="text" placeholder="例如 王女士" maxlength="40" required aria-describedby="name-error">
+          <small id="name-error" data-error-for="booking-name" hidden></small>
+        </div>
+        <div class="field">
+          <label for="booking-phone">联系电话</label>
+          <input id="booking-phone" name="phone" type="tel" inputmode="tel" placeholder="请输入 11 位手机号" maxlength="11" autocomplete="off" required aria-describedby="phone-error">
+          <small id="phone-error" data-error-for="booking-phone" hidden></small>
+        </div>
+        <div class="field">
+          <label for="booking-note">陪护备注 <span class="note">选填</span></label>
+          <textarea id="booking-note" name="note" rows="2" placeholder="填写希望提前说明的事项" maxlength="240"></textarea>
+        </div>
+        <p class="booking-result" data-booking-summary role="status" hidden></p>
+        <div data-booking-orders hidden>
+          <button type="button" class="button secondary" data-dialog-open="orders-dialog">查看我的订单</button>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="button secondary" data-dialog-close>返回</button>
+          <button type="submit" class="button primary">提交演示预约</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="orders-dialog" aria-labelledby="orders-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="orders-title">我的订单</h2>
+        <button type="button" class="icon-button" data-dialog-close aria-label="关闭我的订单"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <p class="note" data-order-empty>还没有订单。提交一笔演示预约后，即可在这里查看。</p>
+      <div class="order-records" data-order-list></div>
+      <section class="order-detail" data-order-detail aria-label="订单详情" hidden>
+        <button type="button" class="button quiet order-back" data-order-back>返回订单记录</button>
+        <div class="order-fields" data-order-body></div>
+        <form class="refund-form" data-order-refund novalidate>
+          <div class="field">
+            <label for="refund-reason">退款原因</label>
+            <textarea id="refund-reason" rows="3" maxlength="240" placeholder="请说明需要退款的原因" required aria-describedby="refund-error"></textarea>
+            <small id="refund-error" data-refund-error hidden></small>
+          </div>
+          <button type="submit" class="button primary">提交退款申请</button>
+        </form>
+        <p class="booking-result" data-refund-summary role="status" hidden></p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="admin-orders-dialog" aria-labelledby="admin-orders-title" aria-describedby="admin-orders-note">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="admin-orders-title">管理端订单</h2>
+        <button type="button" class="icon-button" data-dialog-close aria-label="关闭管理端订单"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <p id="admin-orders-note" class="note">收到订单后，由护理公司电话联系客户并在线下安排服务。</p>
+      <p class="note" data-admin-order-empty>还没有演示订单。</p>
+      <div class="order-records" data-admin-order-list></div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog info-dialog" id="info-dialog" data-info-dialog aria-labelledby="info-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="info-title">演示说明</h2>
+        <button type="button" class="icon-button" data-dialog-close aria-label="关闭演示说明"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="info-content">
+        <p>优化前使用原陪护原型的基础样式，优化后使用新的排版、层次和材料。两种样式使用同一套控件。</p>
+        <p>浅色、深色用于观察组件在不同外观下的效果，默认跟随设备。预约和新单反馈在本页内演示。</p>
+      </div>
+      <button class="button primary" type="button" data-dialog-close>完成</button>
+    </div>
+  </dialog>
+
+  <div class="toast" data-toast data-visible="false" role="status" aria-live="polite" aria-atomic="true">
+    <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-toast-message></span>
+  </div>
+</body>
+</html>

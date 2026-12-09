@@ -1,0 +1,147 @@
+@import "../../common/patient-form.wxss";
+@import "../../common/hospital-agreement.wxss";
+.department-trigger { display: flex; align-items: center; justify-content: flex-end; gap: 6px; box-sizing: border-box; width: 100%; min-height: 42px; margin: 0; padding: 0; border: 0; background: transparent; color: #122019; font-size: clamp(13px,3.45vw,16px); }
+.department-trigger image, .review-expand image, .agreement-arrow { width: 16px; height: 16px; }
+.department-trigger::after, .department-close::after, .department-option::after, .hospital-no-bed::after, .review-expand::after, .consent-link::after { border: 0; }
+.hospital-no-bed { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: #122019; text-align: left; font-size: 14px; line-height: 1.4; }
+.hospital-no-bed { border-top: 1px solid #e3ece3; }
+.hospital-small { margin-left: auto; color: #52635a; font-size: 11px; }
+.hospital-check { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border: 1px solid #abbab0; border-radius: 3px; background: #fff; }
+.hospital-check.checked { border-color: #367a43; background: #e5f2e5; }
+.hospital-check image { width: 14px; height: 14px; }
+.reference-hospital .patient-note { border-radius: 10px; }
+.review-card { padding: 15px 13px 12px; background: linear-gradient(140deg,#fff,#edf8f1 86%); }
+.review-card .patient-form-heading { margin-bottom: 9px; }
+.review-rows { padding: 0; border: 0; border-radius: 0; background: #fff; }
+.review-row { box-sizing: border-box; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 10px; align-items: center; min-height: 34px; padding: 6px 0; border-bottom: 1px solid #e3ece3; font-size: 15px; line-height: 1.45; }
+.review-row > text:first-child { color: #52635a; }
+.review-row > text + text, .review-row > view { color: #122019; text-align: right; overflow-wrap: anywhere; }
+.review-card .review-rows { padding: 0 10px; border: 1px solid #e3ece3; border-radius: 10px; }
+.review-card .review-row { grid-template-columns: minmax(0,7.5em) minmax(0,1fr); column-gap: 12px; min-height: 40px; padding-block: 8px; }
+.review-card .review-row:last-child { border-bottom: 0; }
+.review-card .review-row > text + text, .review-card .review-row > view { min-width: 0; word-break: break-word; white-space: normal; }
+.review-card .review-note-row { grid-template-columns: minmax(0,1fr); row-gap: 4px; }
+.review-card .review-note-row > text + text { text-align: left; white-space: pre-wrap; }
+.review-note { display: block; margin-top: 2px; color: #52635a; font-size: 11px; font-weight: 500; }
+.review-price { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding: 10px 12px; border-radius: 10px; background: #fbf4e7; }
+.review-price-title { display: block; color: #211609; font-size: 16px; font-weight: 760; }
+.review-price-amount { color: #805021; font-size: 27px; font-weight: 800; white-space: nowrap; }
+.review-card .review-price { flex-wrap: wrap; gap: 6px 12px; min-height: 46px; margin-top: 10px; }
+.review-price-copy { flex: 1; min-width: 88px; }
+.review-card .review-price-amount { font-size: clamp(21px,6vw,27px); }
+.review-expand { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 5px 0 0; padding: 7px 9px; border: 0; background: transparent; color: #276235; text-align: left; font-size: 14px; font-weight: 650; line-height: 1.4; white-space: normal; }
+.review-expand image, .agreement-arrow { flex: none; }
+.review-expand image.expanded { transform: rotate(90deg); }
+.consent-card { padding: 1px 13px; }
+.consent-link { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 53px; margin: 0; padding: 7px 0; border: 0; border-radius: 0; background: transparent; color: #122019; text-align: left; font-size: 15px; font-weight: 750; line-height: 1.4; white-space: normal; }
+.consent-title { flex: 1; min-width: 0; }
+.agreement-more { flex: none; color: #52635a; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.consent-state.is-signed { padding: 3px 8px; border-radius: 10px; color: #276235; background: #e5f2e5; }
+.hospital-pay-icon { width: 19px; height: 19px; margin-right: 7px; }
+.department-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; background: rgba(0, 0, 0, .28); }
+.department-sheet { box-sizing: border-box; width: 100%; max-height: 100%; overflow: auto; padding: 12px 14px max(14px,env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: linear-gradient(to top, var(--page-edge-color), #fff var(--page-edge-height)); box-shadow: 0 -6px 24px #203b2b1f; }
+.department-sheet-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: #122019; font-size: 18px; font-weight: 750; }
+.department-close { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: #edf6ed; }
+.department-close image, .department-option image { width: 18px; height: 18px; }
+.department-option { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin: 4px 0 0; padding: 8px 11px; border: 0; border-radius: 9px; background: #fff; color: #122019; text-align: left; font-size: 15px; }
+.department-option.selected { color: #276235; background: #e5f2e5; font-weight: 700; }
+.hospital-prepay-dock { display: flex; align-items: center; gap: 12px; }
+.hospital-prepay-dock .button-main { flex: 1; width: auto; margin: 0; }
+.hospital-prepay-total { display: flex; flex: 0 0 auto; flex-direction: column; line-height: 1.25; }
+.hospital-prepay-caption, .hospital-prepaid-note { color: #52635a; font-size: 13px; }
+.hospital-prepay-amount { color: #98451e; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hospital-payment-status { position: fixed; z-index: 6; right: 11px; bottom: calc(59px + var(--booking-dock-inset)); left: 11px; padding: 9px 12px; border: 1px solid #e3ece3; border-radius: 9px; background: #fff; color: #8a3d25; font-size: 13px; line-height: 1.45; }
+.hospital-calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-weight: 700; }
+.calendar-previous { transform: rotate(180deg); }
+.hospital-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 1px; }
+.calendar-weekday { padding-block: 5px; color: #52635a; text-align: center; font-size: 13px; }
+.calendar-day { display: flex; align-items: center; justify-content: center; min-height: 44px; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #122019; font-size: 14px; line-height: 1; }
+.calendar-day::after { border: 0; }
+.calendar-day[disabled] { background: transparent; color: #79857d; }
+.calendar-day.selected { color: #276235; background: #e5f2e5; font-weight: 700; }
+.hospital-day-stepper { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.hospital-day-stepper button { flex: none; color: #276235; font-size: 22px; }
+.hospital-day-stepper input { flex: 1; min-width: 0; height: 44px; padding-inline: 8px; border: 1px solid #dce8dc; border-radius: 9px; background: #fff; text-align: center; font-size: 16px; }
+.hospital-day-stepper input:focus { background: #eaf5e9; }
+.hospital-prepaid-error { display: block; margin: 0 0 7px; color: #8a3d25; font-size: 13px; line-height: 1.4; }
+.tier-trigger { text-align: right; }
+.tier-trigger-selected { padding-block: 7px; }
+.tier-trigger image { flex: none; }
+.tier-selection { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; }
+.tier-selection-name { color: #122019; font-weight: 650; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.tier-rate { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; min-width: 0; line-height: 1.2; }
+.tier-rate-amount { min-width: 0; color: #98451e; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tier-rate-unit { color: #42594a; font-weight: 600; white-space: nowrap; }
+.tier-selection-rate { justify-content: flex-end; }
+.tier-selection-rate .tier-rate-amount { font-size: 17px; }
+.tier-selection-rate .tier-rate-unit { font-size: 13px; }
+.tier-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 85vh;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0 0 max(10px,env(safe-area-inset-bottom,0px));
+  background: linear-gradient(to top, var(--page-edge-color), #f5f9f5 var(--page-edge-height));
+  animation: tier-sheet-in .18s ease-out;
+}
+@keyframes tier-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .tier-sheet { animation: none; } }
+.tier-sheet-heading { flex: none; margin: 0; padding: 9px 14px 7px; border-bottom: 1px solid #e3ece3; background: #fff; font-size: 20px; }
+.tier-preview-note { display: block; flex: none; padding: 7px 14px 0; color: #52635a; font-size: 13px; line-height: 1.45; }
+.tier-options { flex: 1; height: 0; min-height: 0; }
+.tier-list { display: grid; gap: 8px; padding: 9px 14px 14px; }
+.tier-option {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 70px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #dce8dc;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.tier-option::after { border: 0; }
+.tier-option.selected { border-color: #6a9c72; background: #e5f2e5; }
+.tier-option:hover { box-shadow: 0 3px 9px #254f3150; }
+.tier-option.tier-option-pressed { border-color: #6a9c72; background: #eaf5e9; }
+.tier-option-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.tier-option-name { color: #122019; font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.tier-option-rate .tier-rate-amount { font-size: 24px; }
+.tier-option-rate .tier-rate-unit { font-size: 14px; }
+.tier-option-check { display: grid; flex: none; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #d0e7d1; }
+.tier-option-check image { width: 19px; height: 19px; }
+.price-feedback { display: flex; align-items: center; gap: 8px; padding: 9px 0; color: #8a3d25; font-size: 13px; line-height: 1.4; }
+.price-feedback .button { flex: none; width: auto; min-height: 44px; margin: 0 0 0 auto; padding-inline: 9px; }
+.signature-overlay { z-index: 36; }
+.signature-capture { position: relative; flex: 1; min-height: 0; margin: 12px; overflow: hidden; border: 1px solid #a8c4aa; border-radius: 12px; background: #fcfefc; }
+.signature-board { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
+.signature-hint { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); color: #687c6c; text-align: center; font-size: 18px; pointer-events: none; }
+.signature-feedback { position: absolute; right: 10px; bottom: 8px; left: 10px; color: #8a3d25; text-align: center; font-size: 13px; line-height: 1.4; pointer-events: none; }
+.hospital-payment-overlay { padding-top: var(--patient-dialog-top, 70px); padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+.hospital-payment-overlay .patient-dialog { max-height: 100%; overflow: hidden; }
+.hospital-payment-scroll {
+  display: block;
+  max-height: calc(var(--patient-window-height, 100vh) - var(--patient-dialog-top, 70px) - max(14px, env(safe-area-inset-bottom, 0px)) - 71px);
+}
+.hospital-payment-overlay .patient-dialog-close { flex: none; border-color: #e3ece3; background: #edf6ed; }
+.payment-figure { display: grid; justify-items: center; gap: 4px; padding: 13px; border-radius: 12px; background: #e9f6ed; color: #008441; }
+.payment-figure-amount { font-size: 34px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.payment-note { display: flex; gap: 9px; align-items: flex-start; padding: 11px 12px; border-radius: 10px; background: #eaf7ed; color: #53685b; font-size: 14px; line-height: 1.58; }
+.payment-note image { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+.patient-transaction-overlay .review-row { grid-template-columns: 110px minmax(0,1fr); gap: 9px; padding: 9px 0; align-items: baseline; border-color: #edf1f7; color: #53685b; font-size: 15px; line-height: 1.5; }
+.patient-transaction-overlay .review-row > text + text { color: #12251b; text-align: left; font-weight: 640; }
+.patient-transaction-overlay .review-row:last-child { border: 0; }
+.patient-transaction-overlay #confirm-payment, .patient-transaction-overlay #confirm-wechat-payment { min-height: 50px; border: 1px solid #367a43; border-radius: 23px; background: #367a43; }
+@media (max-width: 350px) {
+  .review-row { font-size: 14px; }
+  .review-card .review-row { column-gap: 10px; min-height: 38px; }
+  .consent-link { gap: 6px; font-size: 14px; }
+}

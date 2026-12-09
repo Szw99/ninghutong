@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "平煤集团总医院",
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "white",
+  "disableScroll": true,
+  "backgroundColor": "#c4dfb5",
+  "backgroundColorContent": "#c4dfb5ff",
+  "backgroundColorTop": "#83b3db",
+  "backgroundColorBottom": "#c4dfb5"
+}

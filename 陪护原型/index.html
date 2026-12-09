@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>平煤集团总医院陪护服务</title>
+  <link rel="stylesheet" href="styles.css?v=20261205-orderstate">
+  <link rel="stylesheet" href="home-reference.css?v=20261204-home19">
+  <link rel="stylesheet" href="admin.css?v=20261205-admin-table">
+  <link rel="stylesheet" href="hospital-reference.css?v=20261205-consent">
+  <link rel="stylesheet" href="orders-reference.css?v=20261205-orderstate">
+  <link rel="stylesheet" href="chrome-reference.css?v=20261205-review1">
+  <script src="admin.js?v=20261205-admin-table" defer></script>
+  <script src="app.js?v=20261205-admin-login" defer></script>
+</head>
+<body>
+  <header class="preview-header">
+    <a class="brand" href="#patient" aria-label="返回患者端首页">
+      <span class="brand-mark" data-icon="handheart"></span>
+      <span class="brand-name"><strong>平煤集团总医院</strong><span>陪护服务</span></span>
+    </a>
+    <nav class="views" aria-label="原型视图">
+      <a href="#patient" data-view="patient"><span data-icon="user"></span>患者端</a>
+      <a href="#mobile" data-view="mobile"><span data-icon="mobile"></span>管理端</a>
+      <a href="#desktop" data-view="desktop"><span data-icon="layout"></span>后台管理系统</a>
+    </nav>
+    <p class="preview-label"><span aria-hidden="true"></span>演示环境</p>
+  </header>
+
+  <main id="workspace" class="workspace" data-mode="patient">
+    <div class="demo-layout" id="demo-layout">
+      <div class="device" aria-label="小程序预览">
+        <div class="device-screen">
+          <header id="mini-header" class="mini-header"></header>
+          <div id="mini-content" class="mini-content"></div>
+          <div id="booking-dock" class="booking-dock" hidden></div>
+          <nav id="mini-nav" class="mini-nav" aria-label="小程序导航"></nav>
+        </div>
+      </div>
+    </div>
+    <section id="desktop-admin" class="admin-root desktop-admin" aria-label="后台管理系统" hidden></section>
+  </main>
+
+  <dialog id="dialog" class="care-dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>

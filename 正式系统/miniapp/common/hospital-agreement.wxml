@@ -1,0 +1,10 @@
+<template name="hospitalAgreement">
+  <view class="agreement-paper">
+    <text class="agreement-paper-title">{{agreement.title}}</text>
+    <view class="agreement-clause"><text>丙方：</text>{{agreement.company}}</view>
+    <view class="agreement-clause" wx:if="{{agreement.partyA}}"><text>甲方：</text>{{agreement.partyA}}</view>
+    <view class="agreement-clause" wx:if="{{agreement.partyB}}"><text>乙方：</text>{{agreement.partyB}}</view>
+    <text class="agreement-paper-note" wx:if="{{agreement.notice}}">{{agreement.notice}}</text>
+    <view class="agreement-clause" wx:for="{{agreement.sections}}" wx:key="title"><text>{{item.title}}。</text>{{item.content}}</view>
+  </view>
+</template>

@@ -1,0 +1,27 @@
+<template name="formHeading">
+  <view class="patient-form-heading patient-form-heading--{{icon}}">
+    <view class="patient-form-icon"><image src="/assets/patient/{{icon}}.svg" aria-hidden="true" /></view>
+    <text>{{title}}</text>
+  </view>
+</template>
+
+<template name="patientField">
+  <view class="patient-field {{field.type === 'choice' ? 'patient-field-choices' : field.type === 'textarea' ? 'patient-field-note' : ''}}" id="field-{{field.name}}">
+    <label for="input-{{field.name}}" class="patient-field-label">
+      <text>{{field.label}}</text>
+      <text class="patient-required" wx:if="{{field.required && !field.disabled}}">*</text>
+      <text class="patient-optional" wx:elif="{{!field.required}}">选填</text>
+    </label>
+    <view class="patient-choice-row {{field.name === 'selfCare' ? 'patient-care-level' : ''}}" wx:if="{{field.type === 'choice'}}">
+      <button wx:for="{{field.options}}" wx:key="*this" class="patient-choice {{values[field.name] === item ? 'selected' : ''}}" data-field="{{field.name}}" data-value="{{item}}" aria-pressed="{{values[field.name] === item}}" disabled="{{locked}}" bindtap="chooseOption">
+        <view wx:if="{{field.name !== 'selfCare'}}" class="patient-choice-marker" aria-hidden="true" />
+        <text>{{item}}</text>
+      </button>
+    </view>
+    <textarea wx:elif="{{field.type === 'textarea'}}" id="input-{{field.name}}" class="patient-note {{activeName === field.name ? 'field-active' : ''}}" value="{{values[field.name]}}" maxlength="200" placeholder="{{field.placeholder}}" placeholder-class="patient-placeholder" disabled="{{locked}}" cursor-spacing="72" focus="{{focusName === field.name}}" data-field="{{field.name}}" bindfocus="onFocus" bindblur="onBlur" bindinput="onInput" />
+    <input wx:else id="input-{{field.name}}" class="patient-input {{activeName === field.name ? 'field-active' : ''}} {{field.disabled ? 'field-disabled' : ''}}" type="{{field.type === 'tel' || field.type === 'number' ? 'number' : 'text'}}" inputmode="{{field.type === 'tel' || field.type === 'number' ? 'numeric' : 'text'}}" maxlength="{{field.type === 'tel' ? 11 : 100}}" value="{{values[field.name]}}" placeholder="{{field.placeholder}}" placeholder-class="patient-placeholder" disabled="{{field.disabled || locked}}" cursor-spacing="72" focus="{{focusName === field.name}}" data-field="{{field.name}}" bindfocus="onFocus" bindblur="onBlur" bindinput="onInput" />
+    <text class="patient-field-count" wx:if="{{field.type === 'textarea'}}">{{noteCount}} / 200</text>
+    <text class="patient-field-error" aria-live="polite" wx:if="{{errors[field.name]}}">{{errors[field.name]}}</text>
+  </view>
+</template>
+

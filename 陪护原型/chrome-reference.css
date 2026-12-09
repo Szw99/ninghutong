@@ -1,0 +1,59 @@
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"], [data-route="orders"], [data-route="detail"]) .mini-header {
+  display: block;
+  position: relative;
+  z-index: 2;
+  padding: 1px 12px;
+  border: 0;
+  background: linear-gradient(112deg, #46874a, #347642);
+  color: #fff;
+}
+
+#workspace[data-mode="patient"] .mini-header::after { display: none; }
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"], [data-route="orders"], [data-route="detail"]) .mini-header-leading {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 4px;
+}
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"], [data-route="orders"], [data-route="detail"]) #mini-title {
+  color: #fff;
+  font-size: clamp(16px, 4.8cqw, 20px);
+  font-weight: 780;
+  line-height: 1.2;
+  text-align: center;
+}
+
+#workspace[data-mode="patient"]:is([data-route="hospital"], [data-route="home"], [data-route="orders"], [data-route="detail"]) .mini-header .back-button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+#workspace[data-mode="patient"] .mini-header .back-button:hover { background: #ffffff20; }
+#workspace[data-mode="patient"] .mini-header .back-button svg { width: 23px; height: 23px; }
+
+#workspace[data-mode="patient"]:not([data-route="start"]) .mini-content,
+#workspace[data-mode="mobile"] .mini-content { scrollbar-color: #ccdbce transparent; }
+
+dialog.frame-dialog {
+  position: fixed;
+  inset: var(--sheet-top) auto auto var(--sheet-left);
+  width: var(--sheet-width);
+  height: var(--sheet-height);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #243f2c42;
+  box-shadow: none;
+}
+
+dialog.frame-dialog[open] { display: grid; align-items: end; }
+dialog.frame-dialog::backdrop { background: transparent; }

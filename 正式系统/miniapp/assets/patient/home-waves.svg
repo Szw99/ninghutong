@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 56" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="hero-wave-back" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="400" y2="8">
+            <stop stop-color="#5aa66a"/><stop offset=".52" stop-color="#82bf73"/><stop offset="1" stop-color="#b3d888"/>
+          </linearGradient>
+          <linearGradient id="hero-wave-front" gradientUnits="userSpaceOnUse" x1="0" y1="15" x2="0" y2="52">
+            <stop stop-color="#61ad72"/><stop offset=".67" stop-color="#c2e6b4"/><stop offset="1" stop-color="#f7fbf7"/>
+          </linearGradient>
+          <linearGradient id="hero-wave-glow" gradientUnits="userSpaceOnUse" x1="238" y1="46" x2="391" y2="12">
+            <stop stop-color="#f7fbf7" stop-opacity="0"/><stop offset="1" stop-color="#def2bb" stop-opacity=".85"/>
+          </linearGradient>
+          <linearGradient id="hero-wave-soft-edge" gradientUnits="userSpaceOnUse" x1="0" y1="38" x2="0" y2="56">
+            <stop stop-color="#f7fbf7" stop-opacity="0"/><stop offset="1" stop-color="#f7fbf7"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 27C46 7 91 4 138 15S230 39 282 33C334 27 371 13 400 0V56H0Z" fill="url(#hero-wave-back)"/>
+        <path d="M0 36C51 14 96 12 146 22S238 46 289 41C336 37 373 23 400 11V56H0Z" fill="url(#hero-wave-front)"/>
+        <path d="M0 36C51 14 96 12 146 22S238 46 289 41C336 37 373 23 400 11V56H0Z" fill="url(#hero-wave-glow)"/>
+        <path d="M0 38H400V56H0Z" fill="url(#hero-wave-soft-edge)"/>
+      </svg>

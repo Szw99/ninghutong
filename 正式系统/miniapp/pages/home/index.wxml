@@ -1,0 +1,62 @@
+<import src="../../common/patient-chrome.wxml" />
+<scroll-view class="home-viewport" style="--home-viewport-height: {{viewportHeight}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+  <view class="home-screen">
+    <view class="care-introduction" style="--home-status-inset: {{statusInset}}px" aria-label="{{hospitalName}}陪护服务">
+      <image class="hero-sky" aria-hidden="true" mode="aspectFill" src="/assets/patient/hospital-demo.jpg" />
+      <image class="hero-photo" aria-hidden="true" mode="widthFix" src="/assets/patient/hospital-demo.jpg" />
+      <view class="care-introduction-copy" bindlongpress="openDevelopmentMenu">
+        <text class="care-home-title">陪护服务</text>
+        <text class="care-home-subtitle">专业陪护 · 贴心照护 · 安心放心</text>
+      </view>
+      <image class="home-waves" mode="scaleToFill" src="/assets/patient/home-waves.svg" aria-hidden="true" />
+    </view>
+    <view class="home-care-team" aria-label="陪护安排">
+      <view class="team-item">
+        <image src="/assets/patient/people.svg" class="team-icon" aria-hidden="true" />
+        <view class="team-copy"><text class="team-title">本地专业陪护团队</text><text class="team-subtitle">熟悉医院流程</text><text class="team-subtitle">服务更贴心</text></view>
+      </view>
+      <view class="team-item">
+        <image src="/assets/patient/award.svg" class="team-icon" aria-hidden="true" />
+        <view class="team-copy"><text class="team-title">公司统一安排护工</text><text class="team-subtitle">资质齐全</text><text class="team-subtitle">服务更规范</text></view>
+      </view>
+    </view>
+    <view class="service-choices" aria-label="服务办理">
+      <button class="service-tile hospital-entry" bindtap="openHospital">
+        <view class="service-icon"><image src="/assets/patient/bed-white.svg" aria-hidden="true" /></view>
+        <view class="service-content"><text class="service-name">医院陪护</text><text class="service-description">住院期间的专业陪护服务</text></view>
+        <view class="service-action"><image src="/assets/patient/chevron-white.svg" aria-hidden="true" /></view>
+      </button>
+      <button class="service-tile service-home home-entry" bindtap="openBooking">
+        <view class="service-icon"><image src="/assets/patient/house-white.svg" aria-hidden="true" /></view>
+        <view class="service-content"><text class="service-name">居家陪护</text><text class="service-description">护理员上门陪护服务</text></view>
+        <view class="service-action"><image src="/assets/patient/chevron-white.svg" aria-hidden="true" /></view>
+      </button>
+      <button class="service-tile orders-entry" bindtap="openOrders">
+        <view class="service-icon"><image src="/assets/patient/list-white.svg" aria-hidden="true" /></view>
+        <view class="service-content"><text class="service-name">我的订单</text><text class="service-description">查看订单、退款及服务记录</text></view>
+        <view class="service-action"><image src="/assets/patient/chevron-white.svg" aria-hidden="true" /></view>
+      </button>
+    </view>
+    <view class="support-list">
+      <button class="hotline-card" bindtap="callService">
+        <view class="support-symbol"><image src="/assets/patient/phone-white.svg" aria-hidden="true" /></view>
+        <text class="support-copy">护理咨询热线</text>
+        <text class="hotline-label">一键拨打</text>
+      </button>
+    </view>
+    <view class="home-footer" aria-hidden="true">
+      <image class="home-footer-waves" mode="scaleToFill" src="/assets/patient/home-footer-waves.svg" />
+    </view>
+  </view>
+</scroll-view>
+<view class="development-menu-overlay" wx:if="{{development && developmentMenuOpen}}" bindtap="closeDevelopmentMenu" catchtouchmove="keepDevelopmentMenu">
+  <view class="development-menu" role="dialog" aria-label="选择入口" catchtap="keepDevelopmentMenu">
+    <view class="development-menu-options">
+      <button class="development-menu-option" bindtap="chooseDevelopmentPatient">患者端登录</button>
+      <button class="development-menu-option" bindtap="chooseDevelopmentManagement">进入管理端</button>
+    </view>
+    <button class="development-menu-cancel" bindtap="closeDevelopmentMenu">取消</button>
+  </view>
+</view>
+<template is="consultationDialog" data="{{consultationOpen}}" />
+<page-loading message="{{openingPage ? '正在打开…' : checkingBooking ? '正在查询预约状态…' : ''}}" />
