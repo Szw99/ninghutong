@@ -1,7 +1,7 @@
 import { icon } from './demo-icons.js';
 import { agreementSignatureDetails, signaturePathMarkup } from './hospital-admin.js';
 import {
-  amountFormat, date, escape, fullDate, isTestOrder, serviceName, statusBadge, statuses, testStatuses,
+  amountFormat, date, escape, fullDate, serviceName, statusBadge, statuses,
 } from './order-format.js';
 
 export function listMessage(title, copy, retry = false) {
@@ -22,7 +22,7 @@ function orderRowMarkup(order, { detailId, testTransactions }) {
     <td class="admin-column-place" role="cell"><span class="admin-cell-text">${escape(order.location || '—')}</span></td>
     <td class="admin-column-start-date" role="cell"><span class="admin-card-field-label">开始日期</span>${prepaid ? escape(quote.startDate) : '—'}</td>
     <td class="admin-column-prepaid-days" role="cell"><span class="admin-card-field-label">预付天数</span>${prepaid ? escape(quote.prepaidDays) + ' 天' : '—'}</td>
-    <td class="admin-column-prepaid-amount" role="cell"><span class="admin-card-field-label">${isTestOrder(order, testTransactions) ? '测试预付' : '预付金额'}</span><span class="admin-prepaid-value">${prepaid ? amountFormat.format(order.amount) : '—'}</span></td>
+    <td class="admin-column-prepaid-amount" role="cell"><span class="admin-card-field-label">预付金额</span><span class="admin-prepaid-value">${prepaid ? amountFormat.format(order.amount) : '—'}</span></td>
     <td class="admin-column-status" role="cell">${statusBadge(order, testTransactions)}</td>
     <td class="admin-column-time" role="cell"><time datetime="${escape(order.createdAt)}">${date(order.createdAt)}</time></td>
     <td class="admin-column-action" role="cell"><button type="button" class="admin-row-link" data-admin-action="detail" data-admin-id="${id}">查看详情${icon('chevron')}<span class="admin-sr-only"> ${id}</span></button></td>
@@ -46,7 +46,7 @@ export function ordersTableMarkup(orders, { page, totalPages, filtered, detailId
           <th scope="col" role="columnheader" class="admin-column-place">服务地点</th>
           <th scope="col" role="columnheader" class="admin-column-start-date">开始日期</th>
           <th scope="col" role="columnheader" class="admin-column-prepaid-days">预付天数</th>
-          <th scope="col" role="columnheader" class="admin-column-prepaid-amount">${testTransactions ? '测试预付' : '预付金额'}</th>
+          <th scope="col" role="columnheader" class="admin-column-prepaid-amount">预付金额</th>
           <th scope="col" role="columnheader" class="admin-column-status">订单状态</th>
           <th scope="col" role="columnheader" class="admin-column-time" aria-sort="descending">提交时间 <span aria-hidden="true">↓</span></th>
           <th scope="col" role="columnheader" class="admin-column-action">操作</th>
@@ -70,8 +70,8 @@ function field(label, value, wide = false) {
   return `<div${wide ? ' class="admin-detail-wide"' : ''}><dt>${label}</dt><dd>${escape(value || '—')}</dd></div>`;
 }
 
-function prepaidAmountField(quote, testOrder) {
-  return field(testOrder ? '测试预付金额' : '预付金额', amountFormat.format(quote.totalCents / 100));
+function prepaidAmountField(quote) {
+  return field('预付金额', amountFormat.format(quote.totalCents / 100));
 }
 
 function scheduleFields(quote) {
@@ -163,9 +163,8 @@ function detailCard(label, fields, name) {
   </section>`;
 }
 
-export function detailMarkup(order, { testTransactions, refundEnabled, refundReview }) {
+export function detailMarkup(order, { refundEnabled, refundReview }) {
   const hospital = order.type === 'hospital';
-  const testOrder = isTestOrder(order, testTransactions);
   const quote = order.hospitalQuote;
   const serviceFields = field('服务类型', serviceName(order))
     + field('被照护人', order.patient)
@@ -179,8 +178,7 @@ export function detailMarkup(order, { testTransactions, refundEnabled, refundRev
         + (order.selfCare ? field('自理程度', order.selfCare) : ''))
     + (order.note ? field('下单备注', order.note, true) : '');
 
-  const paymentLabels = testOrder ? testStatuses : statuses;
-  const payment = hospital ? (paymentLabels[order.payment] || '—') : '线下确认';
+  const payment = hospital ? (statuses[order.payment] || '—') : '线下确认';
   const billingFields = field('联系人', order.contact)
     + field('联系电话', order.phone)
     + field('提交时间', date(order.createdAt, fullDate))
@@ -188,9 +186,9 @@ export function detailMarkup(order, { testTransactions, refundEnabled, refundRev
     + (hospital && quote
       ? field('陪护档位', `${quote.name}（${amountFormat.format(quote.unitPriceCents / 100)} / ${quote.unit}）`)
         + field('计费数量', String(quote.quantity))
-        + prepaidAmountField(quote, testOrder)
+        + prepaidAmountField(quote)
       : (hospital && typeof order.amount === 'number' && order.amount > 0
-        ? field(testOrder ? '测试金额' : '订单金额', amountFormat.format(order.amount)) : ''));
+        ? field('订单金额', amountFormat.format(order.amount)) : ''));
 
   const feedback = `<div class="admin-area-feedback admin-detail-page-feedback" data-admin-detail-feedback hidden>
     <span role="status"></span><button type="button" class="admin-text-button" data-admin-action="retry-detail">重试</button>

@@ -79,11 +79,16 @@
   overflow-anchor: none;
 }
 
+.admin-table th,
+.admin-table td { text-align: center; }
+.admin-table th:first-child,
+.admin-table td:first-child { padding-left: 10px; }
 .admin-table th.admin-column-start-date { width: 94px; }
 .admin-table th.admin-column-prepaid-days { width: 69px; }
 .admin-table th.admin-column-prepaid-amount { width: 92px; }
-.admin-table .admin-column-time { padding-right: 7px; text-align: left; }
-.admin-table .admin-column-action { padding-right: 13px; text-align: right; }
+.admin-table th.admin-column-action { width: 104px; }
+.admin-table .admin-column-time { padding-right: 7px; text-align: center; }
+.admin-table .admin-column-action { padding-right: 10px; text-align: center; }
 .admin-table :is(.admin-column-start-date, .admin-column-prepaid-days, .admin-column-prepaid-amount) { font-variant-numeric: tabular-nums; }
 .admin-prepaid-value { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
@@ -98,6 +103,8 @@
   .admin-table tbody tr[data-prepaid] {
     grid-template-areas: "kind status" "reference reference" "place place" "contact patient" "start start" "days amount" "action time";
   }
+  .admin-table tbody tr td { text-align: left; }
+  .admin-table td:first-child { padding-left: 0; }
   .admin-table td.admin-column-reference {
     grid-area: reference;
     position: static;
@@ -168,10 +175,10 @@
   border-collapse: collapse;
   border-block: 1px solid var(--admin-line);
   background: var(--admin-paper);
-  text-align: left;
+  text-align: center;
   font-size: 14px;
 }
-.admin-price-table :is(th, td) { padding: 8px 12px; overflow-wrap: anywhere; }
+.admin-price-table :is(th, td) { padding: 8px 12px; text-align: center; overflow-wrap: anywhere; }
 .admin-price-table thead { background: #edf4eb; color: #385744; }
 .admin-price-table thead th:nth-child(2) { width: clamp(76px, 13%, 152px); }
 .admin-price-table thead th:nth-child(3) { width: clamp(92px, 17%, 180px); }
@@ -188,7 +195,7 @@
 
 .admin-price-table tbody tr.admin-price-row-editing { background: var(--admin-hint); }
 .admin-price-row-editing :is(th, td) { padding-block: 2px; vertical-align: top; }
-.admin-price-row-editing .admin-price-inline-field :is(input, .admin-dropdown > summary) { min-height: 36px; }
+.admin-price-row-editing .admin-price-inline-field :is(input, .admin-dropdown > summary) { min-height: 36px; text-align: left; }
 .admin-price-inline-field .admin-filter-options { min-width: max(100%, 104px); }
 .admin-price-inline-field .admin-price-error { font-weight: 400; line-height: 1.4; }
 .admin-price-row-actions [data-price-save-retry] { white-space: nowrap; }
@@ -617,7 +624,7 @@
 }
 
 @container admin-main (max-width: 670px) {
-  .admin-price-table { display: block; border: 0; background: transparent; }
+  .admin-price-table { display: block; border: 0; background: transparent; text-align: left; }
   .admin-price-table thead {
     position: absolute;
     width: 1px;
@@ -642,7 +649,7 @@
     gap: 8px 12px;
     background: var(--admin-hint);
   }
-  .admin-price-table tbody :is(th, td, .admin-price-row-actions) { min-width: 0; padding: 0; }
+  .admin-price-table tbody :is(th, td, .admin-price-row-actions) { min-width: 0; padding: 0; text-align: left; }
   .admin-price-table .admin-price-empty { grid-column: 1 / -1; padding: 10px; }
   .admin-price-name { grid-area: name; }
   .admin-price-unit { grid-area: unit; }

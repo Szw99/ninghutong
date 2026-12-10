@@ -80,7 +80,7 @@
           </block>
         </view>
         <view class="review-price" wx:if="{{quote}}">
-          <view class="review-price-copy"><text class="review-price-title">{{demoTransactions || onlineOrdering ? '预付金额' : '预计预付金额'}}</text><text class="review-note" wx:if="{{!onlineOrdering}}">{{demoTransactions ? '本次不会扣款' : '仅供参考，暂不收费'}}</text></view>
+          <view class="review-price-copy"><text class="review-price-title">{{demoTransactions || onlineOrdering ? '预付金额' : '预计预付金额'}}</text><text class="review-note" wx:if="{{!onlineOrdering && !demoTransactions}}">仅供参考，暂不收费</text></view>
           <text class="review-price-amount">{{quote.totalText}}</text>
         </view>
         <view wx:if="{{pricingError}}" class="price-feedback" role="alert">
@@ -118,7 +118,7 @@
   <button wx:elif="{{step === 1}}" class="button primary button-main" bindtap="next" disabled="{{quoteBusy}}">下一步</button>
   <button wx:else class="button primary button-main {{quoteBusy || (!paymentOpen && paymentBusy) ? 'is-busy' : ''}}" bindtap="pay" disabled="{{!quoteCurrent || quoteBusy || paymentBusy}}" aria-busy="{{quoteBusy || (!paymentOpen && paymentBusy)}}">
     <image class="hospital-pay-icon" src="/assets/patient/card-white.svg" />
-    <text>{{submissionPending ? '查看提交结果' : demoTransactions ? '确认订单' : onlineOrdering ? '微信支付' : '查看支付说明'}}</text>
+    <text>{{submissionPending ? '查看提交结果' : demoTransactions ? '确认支付' : onlineOrdering ? '微信支付' : '查看支付说明'}}</text>
   </button>
 </view>
 
@@ -240,8 +240,8 @@
 </view>
 
 <view class="patient-overlay hospital-payment-overlay {{demoTransactions || onlineOrdering ? 'patient-transaction-overlay' : ''}}" style="--patient-dialog-top: {{dialogTop}}px; --patient-window-height: {{windowHeight}}" wx:if="{{paymentOpen}}">
-  <view class="patient-dialog" role="dialog" aria-label="{{demoTransactions ? '确认订单' : onlineOrdering ? '确认微信付款' : '付款说明'}}">
-    <view class="patient-dialog-head"><text>{{demoTransactions ? '确认订单' : onlineOrdering ? '确认微信付款' : '付款说明'}}</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{paymentBusy}}" bindtap="closePayment"><image src="/assets/patient/close.svg" /></button></view>
+  <view class="patient-dialog" role="dialog" aria-label="{{demoTransactions ? '确认支付' : onlineOrdering ? '确认微信付款' : '付款说明'}}">
+    <view class="patient-dialog-head"><text>{{demoTransactions ? '确认支付' : onlineOrdering ? '确认微信付款' : '付款说明'}}</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{paymentBusy}}" bindtap="closePayment"><image src="/assets/patient/close.svg" /></button></view>
     <scroll-view class="hospital-payment-scroll" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
       <view class="patient-dialog-body" wx:if="{{demoTransactions || onlineOrdering}}">
         <view class="payment-figure"><text>{{quote.name}} · 预付金额</text><text class="payment-figure-amount">{{quote.totalText}}</text></view>
@@ -253,10 +253,9 @@
             <view class="review-row"><text>预付天数</text><text>{{quote.prepaidDays}} 天</text></view>
           </block>
         </view>
-        <view class="payment-note" wx:if="{{demoTransactions}}"><image src="/assets/patient/info.svg" aria-hidden="true" /><text>确认订单后不会扣款。</text></view>
         <text wx:if="{{paymentError}}" class="inline-error" role="alert">{{paymentError}}</text>
         <button wx:if="{{demoTransactions}}" id="confirm-payment" class="button primary {{paymentBusy ? 'is-busy' : ''}}" aria-busy="{{paymentBusy}}" disabled="{{paymentBusy}}" bindtap="submitDemoPayment">
-          <text>{{submissionPending ? '重试确认订单' : '确认订单'}}</text>
+          <text>{{submissionPending ? '重试确认支付' : '确认支付'}}</text>
         </button>
         <button wx:else id="confirm-wechat-payment" class="button primary" disabled="{{paymentBusy}}" bindtap="submitOnlinePayment">{{onlinePending ? '处理上笔付款' : '确认微信付款'}}</button>
       </view>

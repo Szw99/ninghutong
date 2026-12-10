@@ -60,7 +60,7 @@
           <template is="detailField" data="{{label: '订单编号', value: order.id, code: true}}" />
           <template is="detailField" data="{{label: '提交时间', value: demoText.date(order.timeText)}}" />
           <template wx:if="{{order.agreementSigned}}" is="detailField" data="{{label: '服务知情同意书', value: '已签字'}}" />
-          <template is="detailField" data="{{label: '付款情况', value: order.type === 'home' ? '线下确认' : order.payment === 'paid' ? (order.demo ? '未扣款' : '已付款') : order.payment === 'refunded' ? (order.demo ? '无款项退回' : '已退款') : '—'}}" />
+          <template is="detailField" data="{{label: '付款情况', value: order.type === 'home' ? '线下确认' : order.payment === 'paid' ? '已付款' : order.payment === 'refunded' ? '已退款' : '—'}}" />
           <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: order.quoteDisplay.prepaidDays ? '预付金额' : '金额', value: order.quoteDisplay.totalText}}" />
           <template wx:elif="{{order.type === 'hospital' && order.amount > 0}}" is="detailField" data="{{label: '金额', value: demoText.amount(order.amount)}}" />
           <template wx:if="{{order.refundReason}}" is="detailField" data="{{label: '退款原因', value: order.refundReason}}" />
@@ -147,7 +147,7 @@
       <scroll-view class="refund-dialog-scroll" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
         <view class="patient-dialog-head"><text>申请退款</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{refundBusy}}" bindtap="closeRefund"><image src="/assets/patient/close.svg" /></button></view>
         <view class="patient-dialog-body">
-          <text>{{order.demo ? '本订单未扣款，本次申请无资金变动。' : '提交后可在订单详情查看申请状态。'}}</text>
+          <text>提交后可在订单详情查看申请状态。</text>
           <view class="refund-field">
             <label for="refund-reason">退款原因 <text class="refund-required">*</text></label>
             <textarea id="refund-reason" class="refund-reason {{refundError ? 'invalid' : ''}} {{refundActive ? 'field-active' : ''}}" aria-required="true" aria-invalid="{{!!refundError}}" value="{{refundReason}}" placeholder="请填写退款原因" placeholder-class="refund-placeholder" maxlength="200" fixed="{{true}}" cursor-spacing="28" focus="{{refundFocus}}" disabled="{{refundBusy}}" bindinput="onRefundInput" bindfocus="onRefundFocus" bindblur="onRefundBlur" />

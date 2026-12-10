@@ -8,11 +8,7 @@ export const statuses = {
   submitted: '订单提交成功',
 };
 
-export const testStatuses = {
-  paid: '测试支付成功',
-  refundRequested: '测试退款申请',
-  refunded: '测试已退款',
-};
+export const testStatuses = statuses;
 
 export const filterOptions = {
   type: [['', '全部服务'], ...Object.entries(types)],
