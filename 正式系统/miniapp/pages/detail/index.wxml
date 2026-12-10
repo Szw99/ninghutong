@@ -3,7 +3,7 @@
 <import src="../../common/hospital-agreement.wxml" />
 <wxs src="../../common/demo-text.wxs" module="demoText" />
 <template name="detailField">
-  <view class="demo-detail-row {{wide ? 'demo-detail-row-wide' : ''}}">
+  <view class="demo-detail-row {{wide ? 'demo-detail-row-wide' : ''}} {{code ? 'demo-detail-row-code' : ''}}">
     <text class="demo-detail-label">{{label}}</text>
     <text class="demo-detail-value" selectable>{{value || '—'}}</text>
   </view>
@@ -15,7 +15,7 @@
 <view class="demo-detail {{managed ? 'admin-root--mobile managed-detail' : 'patient-detail'}}">
   <template is="patientHeader" data="{{title: '订单详情', statusInset: headerInset, titleShift: headerTitleShift, backLabel: managed ? '返回订单列表' : '返回订单'}}" />
   <scroll-view class="page-viewport" style="height: {{viewportHeight || ('calc(100vh - ' + (headerInset + 44) + 'px)')}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
-    <view class="demo-detail-body {{managed && order ? 'has-actions' : ''}}" aria-busy="{{busy || refreshing}}">
+    <view class="demo-detail-body {{(managed && order) || (!managed && order && (canApplyRefund || canReorder)) ? 'has-actions' : ''}}" aria-busy="{{busy || refreshing}}">
       <view class="admin-empty" wx:if="{{!busy && failed}}">
         <text>{{failed}}</text>
         <button class="button outline" wx:if="{{needsIdentity}}" bindtap="selectIdentity">登录</button>
@@ -57,7 +57,7 @@
             <view class="admin-detail-section-icon"><image class="admin-svg" src="/assets/demo-icons/clipboard.svg" mode="aspectFit" aria-hidden="true" /></view>
             <text>订单信息</text>
           </view>
-          <template is="detailField" data="{{label: '订单编号', value: order.id, wide: true}}" />
+          <template is="detailField" data="{{label: '订单编号', value: order.id, code: true}}" />
           <template is="detailField" data="{{label: '提交时间', value: demoText.date(order.timeText)}}" />
           <template wx:if="{{order.agreementSigned}}" is="detailField" data="{{label: '服务知情同意书', value: '已签字'}}" />
           <template is="detailField" data="{{label: '付款情况', value: order.type === 'home' ? '线下确认' : order.payment === 'paid' ? (order.demo ? '未扣款' : '已付款') : order.payment === 'refunded' ? (order.demo ? '无款项退回' : '已退款') : '—'}}" />
@@ -107,7 +107,7 @@
             <view class="patient-detail-icon"><image class="admin-svg" src="/assets/demo-icons/clipboard.svg" mode="aspectFit" aria-hidden="true" /></view>
             <text>订单记录</text>
           </view>
-          <template is="detailField" data="{{label: '订单编号', value: order.id, wide: true}}" />
+          <template is="detailField" data="{{label: '订单编号', value: order.id, code: true}}" />
           <template is="detailField" data="{{label: '提交时间', value: order.timeText}}" />
           <template wx:if="{{order.type === 'home'}}" is="detailField" data="{{label: '收费方式', value: '回电确认，线下收费'}}" />
           <template wx:else is="detailField" data="{{label: '付款情况', value: order.displayPayment}}" />
@@ -120,13 +120,11 @@
             <text>服务知情同意书</text><text>已签字</text><image src="/assets/patient/chevron.svg" aria-hidden="true" />
           </button>
         </view>
-        <button id="detail-apply-refund" class="button outline detail-refund-action" wx:if="{{canApplyRefund}}" bindtap="openRefund">申请退款</button>
-        <button id="hospital-reorder" class="button primary detail-reorder-action" wx:if="{{canReorder}}" bindtap="reorder">重新下单</button>
       </block>
     </view>
   </scroll-view>
 
-  <view class="detail-feedback {{managed ? 'detail-feedback-managed' : ''}}" wx:if="{{order && !refundOpen && !blockingRefresh && (refreshing || refreshFailed)}}" role="status">
+  <view class="detail-feedback {{managed || (!managed && (canApplyRefund || canReorder)) ? 'detail-feedback-managed' : ''}}" wx:if="{{order && !refundOpen && !blockingRefresh && (refreshing || refreshFailed)}}" role="status">
     <template wx:if="{{refreshing}}" is="loadingStatus" data="{{message: '正在更新订单…'}}" />
     <text wx:else>{{refreshFailed}}</text>
     <button wx:if="{{!refreshing && refreshFailed}}" class="button text-button" bindtap="retryDetails">重试</button>
@@ -137,6 +135,12 @@
       <image class="admin-svg" src="/assets/demo-icons/phone-white.svg" mode="aspectFit" aria-hidden="true" />拨打电话
     </button>
     <button class="admin-outline-button" wx:else bindtap="backToHome">返回列表</button>
+  </view>
+  <view class="patient-detail-actions" wx:if="{{!managed && order && (canApplyRefund || canReorder)}}">
+    <view class="patient-detail-actions-inner">
+      <button id="detail-apply-refund" class="button outline detail-refund-action" wx:if="{{canApplyRefund}}" bindtap="openRefund">申请退款</button>
+      <button id="hospital-reorder" class="button primary detail-reorder-action" wx:if="{{canReorder}}" bindtap="reorder">重新下单</button>
+    </view>
   </view>
   <view class="patient-overlay patient-transaction-overlay refund-overlay" wx:if="{{refundOpen && order && !busy}}" style="--dialog-top: {{dialogTop}}px; --dialog-window-height: {{windowHeight}}">
     <view class="patient-dialog refund-dialog" role="dialog" aria-label="申请退款">

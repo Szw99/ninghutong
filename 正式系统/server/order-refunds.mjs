@@ -5,7 +5,7 @@ import { RequestError } from './validation.mjs';
 const reasonLimit = 200;
 
 export function refundNumber(now = new Date()) {
-  return 'RF' + hospitalDate.format(now).replaceAll('-', '') + randomBytes(8).toString('hex').toUpperCase();
+  return 'RF' + hospitalDate.format(now).replaceAll('-', '').slice(2) + randomBytes(4).toString('hex').toUpperCase();
 }
 
 function validateReason(body, field, label) {

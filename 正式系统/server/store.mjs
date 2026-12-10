@@ -214,7 +214,7 @@ export function managerAccessRecord(row) {
 }
 
 export function orderNumber(now) {
-  return 'PH' + hospitalDate.format(now).replaceAll('-', '') + randomBytes(8).toString('hex').toUpperCase();
+  return 'PH' + hospitalDate.format(now).replaceAll('-', '').slice(2) + randomBytes(4).toString('hex').toUpperCase();
 }
 
 function orderLocation(row, role) {
