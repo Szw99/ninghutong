@@ -112,6 +112,11 @@ const paymentIntegrationTables = {
     transaction_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin UNIQUE,
     UNIQUE KEY hospital_payments_owner_request (owner_key, request_key)
   `,
+  hospital_payment_closures: `
+    order_id VARCHAR(80) PRIMARY KEY,
+    closed_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    reason VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
+  `,
   order_notice_outbox: `
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id VARCHAR(80) NOT NULL,

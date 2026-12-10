@@ -1,9 +1,11 @@
 const { orderList } = require('../../common/order-list');
+const { getConfig } = require('../../common/api');
 const { get } = require('../../common/session');
 const { patientLayout, backToHome, openPatientPage } = require('../../common/patient-chrome');
 const { enabled, displayPatientOrder, canRequestRefund } = require('../../common/patient-demo-orders');
-const { selectedOrderService, selectOrderService } = require('../../common/patient-state');
+const { selectedOrderService, selectOrderService, saveOrderResult } = require('../../common/patient-state');
 const { scrollPage, selectPageViewport } = require('../../common/page-scroll');
+const { listPendingHospitalPayments, closeHospitalPayment, payHospital } = require('../../common/hospital-payment');
 const list = orderList('patient');
 
 function orderLayout(page) {
@@ -18,11 +20,20 @@ function orderLayout(page) {
 
 Page({
   ...list,
-  data: { ...list.data, statusInset: 0, demoTransactions: false },
+  data: {
+    ...list.data, statusInset: 0, demoTransactions: false, hospitalBooking: false,
+    pendingPayments: [], pendingBusyId: '', pendingMessage: ''
+  },
   async onLoad() {
     list.onLoad.call(this);
     this.setData({ ...patientLayout(), service: selectedOrderService() });
-    this.setData({ demoTransactions: await enabled() });
+    const [demoTransactions, config] = await Promise.all([
+      enabled(),
+      getConfig().catch(() => null)
+    ]);
+    const hospitalBooking = Boolean(config?.features?.hospitalBooking);
+    this.setData({ demoTransactions, hospitalBooking });
+    if (hospitalBooking && get('patient')) void this.loadPendingPayments();
   },
 
   onShow() {
@@ -30,8 +41,81 @@ Page({
     const token = get('patient')?.token || null;
     const loadingCurrent = this._activeRequestToken === token || (this._notLoaded && !this._activeRequestToken);
     if ((this.data.loading || this.data.loadingMore) && loadingCurrent) return;
-    if (this._notLoaded || this._loadedIdentity !== token) return list.onShow.call(this);
-    return this.load(true, { preserve: true });
+    const result = (this._notLoaded || this._loadedIdentity !== token)
+      ? list.onShow.call(this)
+      : this.load(true, { preserve: true });
+    if (this.data.hospitalBooking) void this.loadPendingPayments();
+    return result;
+  },
+
+  async loadPendingPayments() {
+    if (!this.data.hospitalBooking || this.ordersHidden) return;
+    const session = get('patient');
+    if (!session) {
+      if (this.data.pendingPayments.length) this.setData({ pendingPayments: [] });
+      return;
+    }
+    const sequence = (this._pendingRequest || 0) + 1;
+    this._pendingRequest = sequence;
+    try {
+      const payments = await listPendingHospitalPayments(session.identity);
+      if (sequence !== this._pendingRequest || this.ordersHidden) return;
+      this.setData({ pendingPayments: payments });
+    } catch {
+      if (sequence === this._pendingRequest && !this.ordersHidden && !get('patient')) {
+        this.setData({ pendingPayments: [] });
+      }
+    }
+  },
+
+  async resumePendingPayment(event) {
+    const id = event.currentTarget.dataset.id;
+    const item = this.data.pendingPayments.find(entry => entry.id === id);
+    const session = get('patient');
+    if (!item || !session || this.data.pendingBusyId) return;
+    this.setData({ pendingBusyId: id, pendingMessage: '' });
+    try {
+      const order = await payHospital({
+        identity: session.identity,
+        orderId: item.id,
+        requestKey: item.requestKey
+      });
+      saveOrderResult({ order, receivedAt: Date.now() }, session);
+      this.setData({
+        pendingPayments: this.data.pendingPayments.filter(entry => entry.id !== id),
+        pendingBusyId: '',
+        pendingMessage: ''
+      });
+      openPatientPage(this, { url: '/pages/result/index?id=' + encodeURIComponent(order.id) });
+    } catch (error) {
+      const closed = error.code === 'HOSPITAL_PAYMENT_CLOSED' || error.status === 404;
+      this.setData({
+        pendingBusyId: '',
+        pendingMessage: error.message || '付款未完成，请稍后重试。',
+        ...(closed ? { pendingPayments: this.data.pendingPayments.filter(entry => entry.id !== id) } : {})
+      });
+      if (!closed) void this.loadPendingPayments();
+    }
+  },
+
+  async cancelPendingPayment(event) {
+    const id = event.currentTarget.dataset.id;
+    const item = this.data.pendingPayments.find(entry => entry.id === id);
+    const session = get('patient');
+    if (!item || !session || this.data.pendingBusyId) return;
+    this.setData({ pendingBusyId: id, pendingMessage: '' });
+    try {
+      const result = await closeHospitalPayment(item.id, session.identity, item.requestKey);
+      this.setData({
+        pendingPayments: this.data.pendingPayments.filter(entry => entry.id !== id),
+        pendingBusyId: '',
+        pendingMessage: result.order ? '该笔订单已完成付款。' : ''
+      });
+      if (result.order) void this.load(true, { preserve: true });
+    } catch (error) {
+      this.setData({ pendingBusyId: '', pendingMessage: error.message || '取消失败，请重试。' });
+      void this.loadPendingPayments();
+    }
   },
 
   onHide() { this.ordersHidden = true; },

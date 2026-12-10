@@ -4,8 +4,9 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { hospitalDate } from './hospital-checkout.mjs';
 import {
-  createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentProofMismatch,
-  paymentRecord, requirePaymentCheckout, requirePaymentProof, requireWechatOpenId,
+  createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentLifecycle,
+  paymentProofMismatch, paymentRecord, pendingPaymentSummary, requireClosureReason, requirePaymentCheckout,
+  requirePaymentProof, requireWechatOpenId,
 } from './wechat-payment-storage.mjs';
 import {
   createHospitalQuote, decodeJson, hospitalAgreementRecord, hospitalCatalogRecord, hospitalCheckoutIdentity,
@@ -133,6 +134,11 @@ function migrate(db, mode) {
         snapshot_json TEXT CHECK (json_valid(snapshot_json)),
         transaction_id TEXT UNIQUE,
         UNIQUE (owner_key, request_key)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS hospital_payment_closures (
+        order_id TEXT PRIMARY KEY,
+        closed_at TEXT NOT NULL,
+        reason TEXT NOT NULL
       ) STRICT;
       CREATE TABLE IF NOT EXISTS order_notice_outbox (
         id INTEGER PRIMARY KEY,
@@ -380,6 +386,22 @@ export function openStore(dbPath, mode) {
   const readWechatOpenId = db.prepare('SELECT openid FROM wechat_openids WHERE owner_key = ?');
   const paymentByRequest = db.prepare('SELECT * FROM hospital_payments WHERE owner_key = ? AND request_key = ?');
   const paymentById = db.prepare('SELECT * FROM hospital_payments WHERE order_id = ?');
+  const paymentStateById = db.prepare(`SELECT p.*, c.closed_at, c.reason AS close_reason
+    FROM hospital_payments AS p
+    LEFT JOIN hospital_payment_closures AS c ON c.order_id = p.order_id
+    WHERE p.order_id = ?`);
+  const paymentStateByRequest = db.prepare(`SELECT p.*, c.closed_at, c.reason AS close_reason
+    FROM hospital_payments AS p
+    LEFT JOIN hospital_payment_closures AS c ON c.order_id = p.order_id
+    WHERE p.owner_key = ? AND p.request_key = ?`);
+  const pendingPaymentsByOwner = db.prepare(`SELECT p.*, c.closed_at, c.reason AS close_reason
+    FROM hospital_payments AS p
+    LEFT JOIN hospital_payment_closures AS c ON c.order_id = p.order_id
+    WHERE p.owner_key = ? AND p.transaction_id IS NULL AND c.order_id IS NULL
+    ORDER BY p.signed_at DESC LIMIT 10`);
+  const insertPaymentClosure = db.prepare(`INSERT INTO hospital_payment_closures (order_id, closed_at, reason)
+    SELECT order_id, ?, ? FROM hospital_payments WHERE order_id = ? AND transaction_id IS NULL
+    ON CONFLICT (order_id) DO NOTHING`);
   const paymentByTransaction = db.prepare('SELECT order_id FROM hospital_payments WHERE transaction_id = ?');
   const insertPayment = db.prepare(`INSERT INTO hospital_payments
     (order_id, owner_key, request_key, request_hash, signed_at, openid, total_cents, snapshot_json)
@@ -580,6 +602,20 @@ export function openStore(dbPath, mode) {
     },
     getHospitalPaymentByRequest(ownerKey, requestKey) {
       return paymentRecord(paymentByRequest.get(ownerKey, requestKey));
+    },
+    getHospitalPaymentState(id, ownerKey, options) {
+      const row = paymentStateById.get(id);
+      return row && (ownerKey === undefined || row.owner_key === ownerKey) ? paymentLifecycle(row, options) : null;
+    },
+    getHospitalPaymentStateByRequest(ownerKey, requestKey, options) {
+      return paymentLifecycle(paymentStateByRequest.get(ownerKey, requestKey), options);
+    },
+    listPendingHospitalPayments(ownerKey, options) {
+      return pendingPaymentsByOwner.all(ownerKey).map(row => pendingPaymentSummary(row, options)).filter(Boolean);
+    },
+    closeHospitalPayment(id, reason) {
+      requireClosureReason(reason);
+      return insertPaymentClosure.run(new Date().toISOString(), reason, id).changes === 1;
     },
     settleHospitalPayment(proof, { noticeRecipients = [] } = {}) {
       return transaction(() => {

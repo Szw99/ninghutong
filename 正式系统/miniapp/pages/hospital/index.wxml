@@ -189,6 +189,9 @@
     <view class="department-sheet-heading">
       <text>选择病区 / 科室</text><button class="department-close" aria-label="关闭" bindtap="closeDepartment"><image src="/assets/patient/close.svg" /></button>
     </view>
+    <view class="price-feedback" wx:if="{{pricingError}}">
+      <text>{{pricingError}}</text><button class="button text-button" bindtap="loadPrices">重试</button>
+    </view>
     <scroll-view class="department-options" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
       <button wx:for="{{departments}}" wx:key="*this" class="department-option {{values.department === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="selectDepartment">
         <text>{{item}}</text><image wx:if="{{values.department === item}}" src="/assets/patient/check.svg" />

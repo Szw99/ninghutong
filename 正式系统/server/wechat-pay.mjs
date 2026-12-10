@@ -8,6 +8,12 @@ const maxSignatureAge = 300;
 const orderPattern = /^[A-Za-z0-9_|*-]{6,32}$/;
 const openidPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const notPaidStates = new Set(['REFUND', 'NOTPAY', 'CLOSED', 'REVOKED', 'USERPAYING', 'PAYERROR']);
+const closeableErrorCodes = new Set(['ORDER_NOT_EXIST', 'ORDER_CLOSED']);
+
+function formatChinaRfc3339(timestampMs) {
+  const shifted = new Date(timestampMs + 8 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 19) + '+08:00';
+}
 
 function invalidResponse() {
   return new RequestError(502, 'WECHAT_PAY_INVALID_RESPONSE', '微信支付返回的信息未通过核验，请稍后查询。');
@@ -150,8 +156,13 @@ export function createWechatPay(config, { fetchImpl = globalThis.fetch, now = Da
       // creating the same merchant order number, but cannot approve any payment.
       if (method === 'GET' && response.status === 404
           && parseJson(bytes, invalidResponse)?.code === 'ORDER_NOT_EXIST') return null;
+      if (method === 'POST' && path.endsWith('/close')) {
+        const code = bytes.length ? parseJson(bytes, unavailable)?.code : '';
+        if (closeableErrorCodes.has(code)) return null;
+      }
       throw unavailable();
     }
+    if (response.status === 204 || !bytes.length) return null;
     verifyMessage(bytes, response.headers, invalidResponse);
     const result = parseJson(bytes, invalidResponse);
     if (!result || typeof result !== 'object' || Array.isArray(result)) throw invalidResponse();
@@ -165,22 +176,33 @@ export function createWechatPay(config, { fetchImpl = globalThis.fetch, now = Da
   }
 
   return {
-    async createPayment({ orderId, openid, totalCents }) {
+    async createPayment({ orderId, openid, totalCents, expiresAt }) {
       validateOrderId(orderId);
       if (typeof openid !== 'string' || !openidPattern.test(openid)
           || !Number.isSafeInteger(totalCents) || totalCents <= 0 || totalCents > 2_147_483_647) {
         throw new RequestError(422, 'WECHAT_PAY_INVALID_ORDER', '支付身份或应付金额无效。');
       }
-      const result = await request('POST', paymentPath + '/jsapi', {
+      const payload = {
         appid: appId, mchid: merchantId, description: '医院陪护预付',
         out_trade_no: orderId, notify_url: notifyUrl,
-        amount: { total: totalCents, currency: 'CNY' }, payer: { openid }
-      });
+        amount: { total: totalCents, currency: 'CNY' }, payer: { openid },
+      };
+      if (expiresAt) {
+        const expireMs = typeof expiresAt === 'number' ? expiresAt : Date.parse(expiresAt);
+        if (Number.isFinite(expireMs)) payload.time_expire = formatChinaRfc3339(expireMs);
+      }
+      const result = await request('POST', paymentPath + '/jsapi', payload);
       if (typeof result?.prepay_id !== 'string' || !/^[A-Za-z0-9_-]{1,118}$/.test(result.prepay_id)) throw invalidResponse();
       const timeStamp = timestamp();
       const nonceStr = nonce();
       const paymentPackage = 'prepay_id=' + result.prepay_id;
       return { timeStamp, nonceStr, package: paymentPackage, signType: 'RSA', paySign: signed([appId, timeStamp, nonceStr, paymentPackage]) };
+    },
+
+    async closePayment(orderId) {
+      validateOrderId(orderId);
+      await request('POST', paymentPath + '/out-trade-no/' + encodeURIComponent(orderId) + '/close', { mchid: merchantId });
+      return { closed: true };
     },
 
     async queryPayment(orderId) {

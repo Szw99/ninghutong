@@ -7,6 +7,31 @@
     <view class="patient-order-tabs" aria-label="筛选订单">
       <button wx:for="{{serviceTabs}}" wx:key="value" class="patient-order-tab {{service === item.value ? 'selected' : ''}}" aria-pressed="{{service === item.value}}" data-service="{{item.value}}" bindtap="changeService">{{item.label}}</button>
     </view>
+    <view class="patient-pending-list" wx:if="{{!needsIdentity && service !== 'home' && pendingPayments.length}}">
+      <view class="patient-order-tile patient-pending-tile" wx:for="{{pendingPayments}}" wx:key="id">
+        <view class="patient-order-top">
+          <view class="patient-order-name">
+            <view class="patient-order-symbol"><image src="/assets/patient/bed-green.svg" aria-hidden="true" /></view>
+            <text>医院陪护</text>
+          </view>
+          <text class="patient-order-badge status-pending">待付款 · {{item.remainingText}}</text>
+        </view>
+        <view class="patient-order-rows">
+          <block wx:if="{{item.prepaidDays}}">
+            <view class="patient-order-row"><text>开始日期</text><text>{{demoText.date(item.startDate)}}</text></view>
+            <view class="patient-order-row"><text>预付天数</text><text>{{item.prepaidDays}} 天</text></view>
+          </block>
+          <view class="patient-order-row"><text>服务地点</text><text>{{item.location}}</text></view>
+          <view class="patient-order-row"><text>被照护人</text><text>{{item.patient}}</text></view>
+          <view class="patient-order-row"><text>待付金额</text><text>{{demoText.amount(item.amount)}}</text></view>
+        </view>
+        <view class="patient-order-bottom">
+          <button class="order-details-action order-cancel-action" disabled="{{pendingBusyId !== ''}}" data-id="{{item.id}}" catchtap="cancelPendingPayment">取消</button>
+          <button class="order-details-action order-pay-action" disabled="{{pendingBusyId !== ''}}" data-id="{{item.id}}" catchtap="resumePendingPayment">{{pendingBusyId === item.id ? '处理中…' : '继续付款'}}</button>
+        </view>
+      </view>
+    </view>
+    <view class="patient-pending-message" wx:if="{{pendingMessage && service !== 'home'}}" role="alert">{{pendingMessage}}</view>
     <view class="patient-orders-empty" wx:if="{{needsIdentity}}">
       <text>登录后可查看本机订单。</text>
       <button class="button outline" bindtap="selectIdentity">登录</button>
@@ -16,7 +41,7 @@
       <button class="button outline" bindtap="retryList">重新加载</button>
     </view>
     <view class="patient-orders-empty" wx:elif="{{loading && !orders.length && !blockingLoad}}"><template is="loadingStatus" data="{{message: '正在加载订单…'}}" /></view>
-    <view class="patient-orders-empty" wx:elif="{{!loading && !orders.length}}">
+    <view class="patient-orders-empty" wx:elif="{{!loading && !orders.length && !(service !== 'home' && pendingPayments.length)}}">
       <image class="patient-empty-icon" src="/assets/patient/clipboard.svg" aria-hidden="true" />
       <text>暂无相关订单</text>
       <button class="button outline" bindtap="backToHome">返回首页</button>

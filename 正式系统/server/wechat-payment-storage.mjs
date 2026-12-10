@@ -1,11 +1,13 @@
 import { hospitalScheduleFrom } from './hospital-checkout.mjs';
-import { createHospitalQuote, requireHospitalCheckout } from './hospital-storage.mjs';
+import { createHospitalQuote, decodeJson, requireHospitalCheckout } from './hospital-storage.mjs';
 import { RequestError } from './validation.mjs';
 
 const openIdPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const transactionIdPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const availableNoticeStatuses = ['sent', 'retry', 'failed', 'uncertain', 'skipped'];
+const closureReasons = new Set(['expired', 'cancelled', 'remote_closed']);
 export const noticeLeaseMs = 60_000;
+export const paymentExpiryMs = 30 * 60 * 1000;
 
 export function requireWechatOpenId(openid) {
   if (typeof openid !== 'string' || !openIdPattern.test(openid)) {
@@ -34,6 +36,61 @@ export function paymentRecord(row) {
     totalCents: Number(row.total_cents),
     transactionId: row.transaction_id,
   } : null;
+}
+
+export function paymentLifecycle(row, { expiryMs = paymentExpiryMs, now = Date.now() } = {}) {
+  if (!row) return null;
+  const createdMs = Date.parse(row.signed_at);
+  const expiresMs = Number.isFinite(createdMs) ? createdMs + expiryMs : now;
+  const closedAt = row.closed_at || null;
+  const closeReason = row.close_reason || null;
+  const paid = Boolean(row.transaction_id);
+  const expired = !paid && !closedAt && now >= expiresMs;
+  const closed = !paid && (Boolean(closedAt) || expired);
+  return {
+    id: row.order_id,
+    requestKey: row.request_key,
+    openid: row.openid,
+    totalCents: Number(row.total_cents),
+    transactionId: row.transaction_id,
+    createdAt: row.signed_at,
+    expiresAt: new Date(expiresMs).toISOString(),
+    remainingSeconds: closed || paid ? 0 : Math.min(Math.ceil(expiryMs / 1000), Math.max(0, Math.ceil((expiresMs - now) / 1000))),
+    closedAt,
+    closeReason: closeReason || (expired ? 'expired' : null),
+    expired,
+    closed,
+  };
+}
+
+export function pendingPaymentSummary(row, options) {
+  const state = paymentLifecycle(row, options);
+  if (!state || state.transactionId || state.closed) return null;
+  const snapshot = row.snapshot_json ? decodeJson(row.snapshot_json) : null;
+  const fields = snapshot?.fields || {};
+  const quote = snapshot?.quote || {};
+  const location = fields.department
+    ? fields.department + ' · ' + (fields.noBed ? '暂未分配床位' : fields.bed + ' 床')
+    : '';
+  return {
+    id: state.id,
+    requestKey: state.requestKey,
+    createdAt: state.createdAt,
+    expiresAt: state.expiresAt,
+    remainingSeconds: state.remainingSeconds,
+    totalCents: state.totalCents,
+    amount: state.totalCents / 100,
+    location,
+    patient: fields.patient || '',
+    startDate: quote.startDate || '',
+    prepaidDays: quote.prepaidDays || 0,
+    tierName: quote.name || '',
+  };
+}
+
+export function requireClosureReason(reason) {
+  if (!closureReasons.has(reason)) throw new Error('支付关闭原因无效');
+  return reason;
 }
 
 export function paymentProofMismatch() {

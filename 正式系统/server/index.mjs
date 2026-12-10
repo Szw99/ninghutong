@@ -19,6 +19,7 @@ import {
   demoHospitalFieldsFrom, demoRefundReasonFrom, homeFieldsFrom, listFiltersFrom, RequestError, requestKeyFrom,
 } from './validation.mjs';
 import { systemSettingsUpdateFrom } from './system-settings.mjs';
+import { paymentExpiryMs as defaultPaymentExpiryMs } from './wechat-payment-storage.mjs';
 
 const sessionCookie = 'care_session';
 const hashPassword = promisify(scrypt);
@@ -223,6 +224,8 @@ function careSettings({
   orderNotices,
   trustLocalProxy = false,
   releaseId = '',
+  now = Date.now,
+  paymentExpiryMs = defaultPaymentExpiryMs,
   webRoot = fileURLToPath(new URL('../web-admin/', import.meta.url)),
 } = {}) {
   if (!['local', 'demo', 'production'].includes(mode)) throw new Error('CARE_MODE 必须为 local、demo 或 production');
@@ -251,7 +254,7 @@ function careSettings({
   }
   return {
     mode, adminUsername: adminUsername.trim(), checkAdmin: checkAdminFactory(adminUsername.trim(), adminPassword),
-    companyPhone, webRoot, trustLocalProxy, releaseId,
+    companyPhone, webRoot, trustLocalProxy, releaseId, now, paymentExpiryMs,
     wechatLogin, wechat, payment, orderNotices,
   };
 }
@@ -267,7 +270,7 @@ export async function createMysqlCareServer({ mysql, ...options } = {}) {
   return serveCare(settings, await openMysqlStore(mysql, settings.mode));
 }
 
-function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wechatLogin, wechat, payment, orderNotices, trustLocalProxy, releaseId }, store) {
+function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wechatLogin, wechat, payment, orderNotices, trustLocalProxy, releaseId, now, paymentExpiryMs }, store) {
   const demoRoot = fileURLToPath(new URL('../../陪护原型/', import.meta.url));
   const development = mode !== 'production';
   const homeBooking = development || Boolean(wechatLogin);
@@ -289,12 +292,31 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
     return result.order;
   }
 
+  const paymentWindow = () => ({ now: now(), expiryMs: paymentExpiryMs });
+
+  function closedPaymentError(reason) {
+    return new RequestError(409, 'HOSPITAL_PAYMENT_CLOSED',
+      reason === 'cancelled' ? '这笔付款已取消，请重新核对订单后付款' : '这笔付款已超时关闭，请重新核对订单后付款');
+  }
+
+  async function closeUnpaidAttempt(attempt, reason) {
+    if (!attempt.closedAt && typeof payment?.gateway?.closePayment === 'function') {
+      try {
+        await payment.gateway.closePayment(attempt.id);
+      } catch {
+        // Best effort remote close; local closure still prevents re-issuing cashier params.
+      }
+    }
+    await store.closeHospitalPayment(attempt.id, reason);
+  }
+
   async function queryHospitalPayment(attempt) {
     if (attempt.transactionId) return store.getOrder(attempt.id, null, 'patient');
     const trade = await payment.gateway.queryPayment(attempt.id);
     if (trade?.orderId && trade.orderId !== attempt.id) throw new RequestError(502, 'PAYMENT_ORDER_MISMATCH', '支付查单返回的订单不匹配');
     if (['CLOSED', 'REVOKED'].includes(trade?.tradeState)) {
-      throw new RequestError(409, 'HOSPITAL_PAYMENT_CLOSED', '这笔付款已关闭，请重新核对订单后付款');
+      await store.closeHospitalPayment(attempt.id, 'remote_closed');
+      throw closedPaymentError('remote_closed');
     }
     return verifyHospitalPayment(trade);
   }
@@ -441,27 +463,64 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         });
         const attempt = await store.prepareHospitalPayment(patient.owner_key, key, fields, checkout, openid);
         if (!attempt) throw new RequestError(409, 'IDEMPOTENCY_CONFLICT', '此次提交内容已变化，请重新提交');
-        const order = await queryHospitalPayment(attempt);
+        const state = await store.getHospitalPaymentState(attempt.id, patient.owner_key, paymentWindow());
+        const order = await queryHospitalPayment(state);
         if (order) return json(response, 200, { order });
-        const paymentParams = await payment.gateway.createPayment({ orderId: attempt.id, openid, totalCents: attempt.totalCents });
-        return json(response, 200, { orderId: attempt.id, payment: paymentParams });
+        if (state.closed) {
+          await closeUnpaidAttempt(state, state.closeReason || 'expired');
+          throw closedPaymentError(state.closeReason);
+        }
+        const paymentParams = await payment.gateway.createPayment({
+          orderId: state.id, openid, totalCents: state.totalCents, expiresAt: state.expiresAt,
+        });
+        return json(response, 200, {
+          orderId: state.id, expiresAt: state.expiresAt, remainingSeconds: state.remainingSeconds, payment: paymentParams,
+        });
       }
       case 'POST /api/patient/hospital-payments/query': {
         if (!payment) throw notFound();
         const patient = await mustAuthenticate(store, request, ['patient']);
         const { id, requestKey, resume } = await bodyFrom(request);
         if (id !== undefined && (typeof id !== 'string' || !/^[A-Za-z0-9-]{1,32}$/.test(id))) throw notFound();
-        const attempt = id
-          ? await store.getHospitalPayment(id, patient.owner_key)
-          : await store.getHospitalPaymentByRequest(patient.owner_key, requestKeyFrom(requestKey));
-        if (!attempt) throw notFound();
-        const order = await queryHospitalPayment(attempt);
+        const state = id
+          ? await store.getHospitalPaymentState(id, patient.owner_key, paymentWindow())
+          : await store.getHospitalPaymentStateByRequest(patient.owner_key, requestKeyFrom(requestKey), paymentWindow());
+        if (!state) throw notFound();
+        const order = await queryHospitalPayment(state);
         if (order) return json(response, 200, { order });
-        if (resume === true) {
-          const paymentParams = await payment.gateway.createPayment({ orderId: attempt.id, openid: attempt.openid, totalCents: attempt.totalCents });
-          return json(response, 200, { orderId: attempt.id, payment: paymentParams });
+        if (state.closed) {
+          await closeUnpaidAttempt(state, state.closeReason || 'expired');
+          throw closedPaymentError(state.closeReason);
         }
-        return json(response, 200, { orderId: attempt.id, paid: false });
+        if (resume === true) {
+          const paymentParams = await payment.gateway.createPayment({
+            orderId: state.id, openid: state.openid, totalCents: state.totalCents, expiresAt: state.expiresAt,
+          });
+          return json(response, 200, {
+            orderId: state.id, expiresAt: state.expiresAt, remainingSeconds: state.remainingSeconds, payment: paymentParams,
+          });
+        }
+        return json(response, 200, {
+          orderId: state.id, paid: false, expiresAt: state.expiresAt, remainingSeconds: state.remainingSeconds,
+        });
+      }
+      case 'GET /api/patient/hospital-payments/pending': {
+        const patient = await mustAuthenticate(store, request, ['patient']);
+        if (!payment) return json(response, 200, { payments: [] });
+        const payments = await store.listPendingHospitalPayments(patient.owner_key, paymentWindow());
+        return json(response, 200, { payments });
+      }
+      case 'POST /api/patient/hospital-payments/close': {
+        if (!payment) throw notFound();
+        const patient = await mustAuthenticate(store, request, ['patient']);
+        const { id } = await bodyFrom(request);
+        if (typeof id !== 'string' || !/^[A-Za-z0-9-]{1,32}$/.test(id)) throw notFound();
+        const state = await store.getHospitalPaymentState(id, patient.owner_key, paymentWindow());
+        if (!state) throw notFound();
+        const order = await queryHospitalPayment(state);
+        if (order) return json(response, 200, { order });
+        await closeUnpaidAttempt(state, state.expired ? 'expired' : 'cancelled');
+        return json(response, 200, { closed: true, orderId: state.id });
       }
       case 'POST /api/wechat/pay/notify': {
         if (!payment) throw notFound();

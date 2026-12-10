@@ -11,7 +11,7 @@ function pendingHospitalPayment(identity) {
 }
 
 function clearHospitalPayment(identity) {
-  wx.removeStorageSync(storagePrefix + identity);
+  if (identity) wx.removeStorageSync(storagePrefix + identity);
 }
 
 function requestPayment(parameters) {
@@ -24,37 +24,68 @@ function requestPayment(parameters) {
   });
 }
 
-async function payHospital({ identity, values, onStage }) {
-  const previous = pendingHospitalPayment(identity);
-  if (!previous && !values) throw { message: '没有待处理的付款。' };
-  const key = previous || requestKey();
-  if (!previous) wx.setStorageSync(storagePrefix + identity, key);
+function formatRemainingText(remainingSeconds) {
+  const minutes = Math.max(1, Math.ceil((Number(remainingSeconds) || 0) / 60));
+  return '剩 ' + minutes + ' 分钟';
+}
+
+async function listPendingHospitalPayments(identity) {
+  const data = await authenticated('patient', payPath + '/pending', { expectedIdentity: identity });
+  const payments = Array.isArray(data?.payments) ? data.payments : [];
+  return payments.map(item => ({ ...item, remainingText: formatRemainingText(item.remainingSeconds) }));
+}
+
+async function closeHospitalPayment(id, identity, pendingKey) {
+  const result = await authenticated('patient', payPath + '/close', {
+    method: 'POST', data: { id }, expectedIdentity: identity
+  });
+  if (identity && (!pendingKey || pendingHospitalPayment(identity) === pendingKey)) {
+    clearHospitalPayment(identity);
+  }
+  return result;
+}
+
+async function payHospital({ identity, values, orderId, requestKey: targetKey, onStage }) {
+  const previous = targetKey || (orderId ? '' : pendingHospitalPayment(identity));
+  if (!orderId && !previous && !values) throw { message: '没有待处理的付款。' };
+  const key = previous || (orderId ? '' : requestKey());
+  if (!orderId && !previous) wx.setStorageSync(storagePrefix + identity, key);
   const send = (path, data) => authenticated('patient', path, {
-    method: 'POST', data, key, expectedIdentity: identity
+    method: 'POST', data, ...(key ? { key } : {}), expectedIdentity: identity
   });
   let current;
   try {
-    current = previous
-      ? await send(payPath + '/query', { requestKey: key, resume: true })
-      : await send(payPath, values);
+    current = orderId
+      ? await send(payPath + '/query', { id: orderId, resume: true })
+      : previous
+        ? await send(payPath + '/query', { requestKey: key, resume: true })
+        : await send(payPath, values);
   } catch (error) {
-    if (error.code === 'HOSPITAL_PAYMENT_CLOSED' || (previous && error.status === 404)
-        || (!previous && error.status >= 400 && error.status < 500 && error.code !== 'IDEMPOTENCY_CONFLICT')) {
+    if (error.code === 'HOSPITAL_PAYMENT_CLOSED' || ((previous || orderId) && error.status === 404)
+        || (!previous && !orderId && error.status >= 400 && error.status < 500 && error.code !== 'IDEMPOTENCY_CONFLICT')) {
       clearHospitalPayment(identity);
     }
     throw error;
   }
-  if (current.order) return current.order;
+  if (current.order) {
+    clearHospitalPayment(identity);
+    return current.order;
+  }
   if (!current.payment) throw { message: '暂时无法打开微信收银台，请稍后重试。' };
-  onStage('cashier');
+  onStage?.('cashier');
   const outcome = await requestPayment(current.payment);
-  onStage('checking');
+  onStage?.('checking');
   const result = await send(payPath + '/query', { id: current.orderId }).catch(error => {
     if (error.code === 'HOSPITAL_PAYMENT_CLOSED') clearHospitalPayment(identity);
     throw error;
   });
-  if (result.order) return result.order;
-  throw { message: outcome === 'cancelled' ? '你已取消付款，可以继续上笔付款。' : '付款结果待确认，请稍后查看。' };
+  if (result.order) {
+    clearHospitalPayment(identity);
+    return result.order;
+  }
+  throw { message: outcome === 'cancelled' ? '你已取消付款，30 分钟内可继续付款。' : '付款结果待确认，请稍后查看。' };
 }
 
-module.exports = { pendingHospitalPayment, clearHospitalPayment, payHospital };
+module.exports = {
+  pendingHospitalPayment, clearHospitalPayment, listPendingHospitalPayments, closeHospitalPayment, payHospital, formatRemainingText
+};

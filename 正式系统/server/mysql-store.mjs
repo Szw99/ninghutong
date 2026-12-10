@@ -14,8 +14,9 @@ import {
   applySystemSettingsUpdate, editableSystemSettings, systemSettingsRecord, systemSettingsRowValues,
 } from './system-settings.mjs';
 import {
-  createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentProofMismatch,
-  paymentRecord, requirePaymentCheckout, requirePaymentProof, requireWechatOpenId,
+  createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentLifecycle,
+  paymentProofMismatch, paymentRecord, pendingPaymentSummary, requireClosureReason, requirePaymentCheckout,
+  requirePaymentProof, requireWechatOpenId,
 } from './wechat-payment-storage.mjs';
 
 const insertHomeSql = `
@@ -38,6 +39,9 @@ const readHospitalCatalogSql = 'SELECT revision, items_json FROM hospital_price_
 const readSystemConfigSql = 'SELECT revision, departments_json, company_phone, agreement_seq, agreement_json, updated_at, updated_by FROM system_config WHERE id = 1';
 const paymentByRequestSql = 'SELECT * FROM hospital_payments WHERE owner_key = ? AND request_key = ?';
 const paymentByIdSql = 'SELECT * FROM hospital_payments WHERE order_id = ?';
+const paymentStateSelectSql = `SELECT p.*, c.closed_at, c.reason AS close_reason
+  FROM hospital_payments AS p
+  LEFT JOIN hospital_payment_closures AS c ON c.order_id = p.order_id`;
 const expiredSessionCleanupInterval = 60_000;
 const expiredSessionCleanupLimit = 500;
 const orderDeadlockRetries = 2;
@@ -374,6 +378,28 @@ export async function openMysqlStore({
     },
     async getHospitalPaymentByRequest(ownerKey, requestKey) {
       return paymentRecord(await one(paymentByRequestSql, [ownerKey, requestKey]));
+    },
+    async getHospitalPaymentState(id, ownerKey, options) {
+      const row = await one(paymentStateSelectSql + ' WHERE p.order_id = ?', [id]);
+      return row && (ownerKey === undefined || row.owner_key === ownerKey) ? paymentLifecycle(row, options) : null;
+    },
+    async getHospitalPaymentStateByRequest(ownerKey, requestKey, options) {
+      const row = await one(paymentStateSelectSql + ' WHERE p.owner_key = ? AND p.request_key = ?', [ownerKey, requestKey]);
+      return paymentLifecycle(row, options);
+    },
+    async listPendingHospitalPayments(ownerKey, options) {
+      const [rows] = await pool.execute(
+        paymentStateSelectSql + ' WHERE p.owner_key = ? AND p.transaction_id IS NULL AND c.order_id IS NULL ORDER BY p.signed_at DESC LIMIT 10',
+        [ownerKey],
+      );
+      return rows.map(row => pendingPaymentSummary(row, options)).filter(Boolean);
+    },
+    async closeHospitalPayment(id, reason) {
+      requireClosureReason(reason);
+      const [result] = await pool.execute(`INSERT IGNORE INTO hospital_payment_closures (order_id, closed_at, reason)
+        SELECT order_id, ?, ? FROM hospital_payments WHERE order_id = ? AND transaction_id IS NULL`,
+      [new Date().toISOString(), reason, id]);
+      return result.affectedRows === 1;
     },
     settleHospitalPayment(proof, { noticeRecipients = [] } = {}) {
       return retryOrderWrite(() => transaction(async connection => {
