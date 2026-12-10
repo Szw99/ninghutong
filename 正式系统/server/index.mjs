@@ -184,7 +184,8 @@ async function staticView(request, response, pathname, prefix, root) {
   } catch {
     throw notFound();
   }
-  if (asset.includes('\\') || asset.includes(':') || asset.split('/').some((part) => part.startsWith('.'))) {
+  if (asset.includes('\\') || asset.includes(':') || asset === 'package.json'
+      || asset.split('/').some((part) => part.startsWith('.'))) {
     throw notFound();
   }
   const contentType = types.get(extname(asset));

@@ -546,7 +546,7 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 .consent-card-header h3 { margin: 0; }
 .consent-document { min-height: 44px; }
 .detail-rows > div { grid-template-columns: 110px minmax(0, 1fr); }
-.care-dialog::backdrop { background: rgba(0, 0, 0, .28); }
+.care-dialog::backdrop { background: #123f26a6; }
 @media (max-width: 620px) {
   .preview-header { background: #f1f8f2; }
   .workspace[data-mode="patient"] .device { border: 0; box-shadow: none; }
