@@ -180,7 +180,7 @@ function legacySignerFrom(value) {
   return { name, role, relationship };
 }
 
-export function hospitalCheckoutFrom(body, paymentAgreement) {
+export function hospitalCheckoutFrom(body, paymentAgreement, { customAgreement = null } = {}) {
   const { tierId, priceRevision, agreementVersion } = body;
   if (!validTierId(tierId)) throw new RequestError(422, 'HOSPITAL_TIER_REQUIRED', '请选择医院陪护服务档位');
   if (!validRevision(priceRevision)) throw new RequestError(422, 'HOSPITAL_QUOTE_INVALID', '请先确认医院陪护报价');
@@ -188,6 +188,6 @@ export function hospitalCheckoutFrom(body, paymentAgreement) {
     throw signatureError();
   }
   const schedule = hospitalScheduleFrom(body, { required: !!paymentAgreement || agreementVersion === scheduledHospitalAgreement.version });
-  const agreement = paymentAgreement || (schedule ? scheduledHospitalAgreement : hospitalAgreement);
+  const agreement = customAgreement || paymentAgreement || (schedule ? scheduledHospitalAgreement : hospitalAgreement);
   return { tierId, priceRevision, agreementVersion, signature: signatureFrom(body.signature, agreementVersion), agreement, schedule };
 }

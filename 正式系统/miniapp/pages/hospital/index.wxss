@@ -140,6 +140,7 @@
 .patient-transaction-overlay .review-row > text + text { color: #12251b; text-align: left; font-weight: 640; }
 .patient-transaction-overlay .review-row:last-child { border: 0; }
 .patient-transaction-overlay #confirm-payment, .patient-transaction-overlay #confirm-wechat-payment { min-height: 50px; border: 1px solid #367a43; border-radius: 23px; background: #367a43; }
+.department-options { max-height: 55vh; }
 @media (max-width: 350px) {
   .review-row { font-size: 14px; }
   .review-card .review-row { column-gap: 10px; min-height: 38px; }

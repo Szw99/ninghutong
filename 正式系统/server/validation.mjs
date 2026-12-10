@@ -83,12 +83,13 @@ export function homeFieldsFrom(body) {
   return fields;
 }
 
-export function demoHospitalFieldsFrom(body) {
+export function demoHospitalFieldsFrom(body, allowedDepartments = departments) {
+  const validDepartments = allowedDepartments instanceof Set ? allowedDepartments : new Set(allowedDepartments);
   const { fields, errors } = appointmentFieldsFrom(body, commonFields);
   const { department, gender, consent } = body;
   const noBed = body.noBed === true;
   const bed = noBed ? '' : body.bed ?? '';
-  if (!departments.has(department)) errors.department = '请选择病区或科室';
+  if (!validDepartments.has(department)) errors.department = '请选择病区或科室';
   if (body.noBed !== undefined && typeof body.noBed !== 'boolean') errors.noBed = '请选择有效的床位分配状态';
   if (!noBed && !bed) {
     errors.bed = '请填写床位号';

@@ -18,6 +18,7 @@ import { createOrderNoticeWorker } from './order-notice-worker.mjs';
 import {
   demoHospitalFieldsFrom, demoRefundReasonFrom, homeFieldsFrom, listFiltersFrom, RequestError, requestKeyFrom,
 } from './validation.mjs';
+import { systemSettingsUpdateFrom } from './system-settings.mjs';
 
 const sessionCookie = 'care_session';
 const hashPassword = promisify(scrypt);
@@ -277,6 +278,8 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
   const worker = createOrderNoticeWorker(store, sender);
   const noticeOptions = { noticeRecipients: sender?.recipientKeys || [] };
   const scheduledAgreement = payment?.agreement || scheduledHospitalAgreement;
+  const settingsOptions = { envCompanyPhone: companyPhone, fallbackAgreement: scheduledAgreement };
+  const readSettings = () => store.systemSettings(settingsOptions);
 
   async function verifyHospitalPayment(trade) {
     if (!trade?.paid) return null;
@@ -323,16 +326,24 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
     switch (method + ' ' + pathname) {
       case 'GET /api/health':
         return json(response, 200, { ok: true, ...(releaseId ? { releaseId } : {}) });
-      case 'GET /api/config':
+      case 'GET /api/config': {
+        const settings = await readSettings();
         return json(response, 200, {
-          hospitalName: '平煤集团总医院', companyPhone,
+          hospitalName: '平煤集团总医院', companyPhone: settings.companyPhone,
+          departments: settings.activeDepartments,
           features: { homeBooking, hospitalBooking: Boolean(payment), demoComparison, demoTransactions },
         });
+      }
       case 'GET /api/hospital/prices': {
         const scheduled = searchParams.get('scheduled') === '1';
-        const agreement = scheduled ? scheduledAgreement : hospitalAgreement;
-        return json(response, 200, { ...await store.hospitalPrices(), agreement, trialOrdering: demoTransactions,
-          ...(scheduled && payment ? { onlineOrdering: true } : {}) });
+        const [catalog, settings] = await Promise.all([store.hospitalPrices(), readSettings()]);
+        const agreement = settings.agreementCustomized
+          ? settings.agreement
+          : (scheduled ? scheduledAgreement : hospitalAgreement);
+        return json(response, 200, {
+          ...catalog, departments: settings.activeDepartments, agreement, trialOrdering: demoTransactions,
+          ...(scheduled && payment ? { onlineOrdering: true } : {}),
+        });
       }
       case 'GET /api/hospital/quote': {
         const days = searchParams.get('prepaidDays');
@@ -340,8 +351,11 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
           startDate: searchParams.get('startDate') ?? undefined,
           prepaidDays: days === null ? undefined : String(Number(days)) === days ? Number(days) : NaN,
         });
-        const quote = hospitalQuoteFor(await store.hospitalPrices(), searchParams.get('tierId'), schedule);
-        const agreement = schedule ? scheduledAgreement : hospitalAgreement;
+        const [catalog, settings] = await Promise.all([store.hospitalPrices(), readSettings()]);
+        const quote = hospitalQuoteFor(catalog, searchParams.get('tierId'), schedule);
+        const agreement = settings.agreementCustomized
+          ? settings.agreement
+          : (schedule ? scheduledAgreement : hospitalAgreement);
         return json(response, 200, { quote, agreementVersion: agreement.version });
       }
       case 'GET /api/admin/hospital-prices':
@@ -352,6 +366,14 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         const update = hospitalPriceUpdateFrom(await bodyFrom(request));
         const catalog = await store.updateHospitalPrices(update, adminUsername);
         return json(response, 200, await pricesWithHistory(catalog));
+      }
+      case 'GET /api/admin/settings':
+        await mustAuthenticate(store, request, ['admin']);
+        return json(response, 200, await readSettings());
+      case 'POST /api/admin/settings': {
+        await mustAuthenticate(store, request, ['admin']);
+        const update = systemSettingsUpdateFrom(await bodyFrom(request, 64 * 1024));
+        return json(response, 200, await store.updateSystemSettings(update, adminUsername, settingsOptions));
       }
       case 'POST /api/auth/local': {
         if (!development || !loopback) throw notFound();
@@ -412,8 +434,11 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         if (!openid) throw new RequestError(401, 'WECHAT_PAYMENT_LOGIN_REQUIRED', '请重新登录微信后再支付');
         const key = requestKeyFrom(request.headers['idempotency-key']);
         const body = await bodyFrom(request, 32 * 1024);
-        const fields = demoHospitalFieldsFrom(body);
-        const checkout = hospitalCheckoutFrom(body, scheduledAgreement);
+        const settings = await readSettings();
+        const fields = demoHospitalFieldsFrom(body, settings.activeDepartments);
+        const checkout = hospitalCheckoutFrom(body, scheduledAgreement, {
+          customAgreement: settings.agreementCustomized ? settings.agreement : null,
+        });
         const attempt = await store.prepareHospitalPayment(patient.owner_key, key, fields, checkout, openid);
         if (!attempt) throw new RequestError(409, 'IDEMPOTENCY_CONFLICT', '此次提交内容已变化，请重新提交');
         const order = await queryHospitalPayment(attempt);
@@ -451,8 +476,11 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         const patient = await mustAuthenticate(store, request, ['patient']);
         const key = requestKeyFrom(request.headers['idempotency-key']);
         const body = await bodyFrom(request, 32 * 1024);
-        const fields = demoHospitalFieldsFrom(body);
-        const checkout = hospitalCheckoutFrom(body);
+        const settings = await readSettings();
+        const fields = demoHospitalFieldsFrom(body, settings.activeDepartments);
+        const checkout = hospitalCheckoutFrom(body, undefined, {
+          customAgreement: settings.agreementCustomized ? settings.agreement : null,
+        });
         const result = await store.placeDemoHospitalOrder(patient.owner_key, key, fields, checkout);
         if (!result) throw new RequestError(409, 'IDEMPOTENCY_CONFLICT', '此次提交内容已变化，请重新提交');
         return json(response, result.created ? 201 : 200, { order: result.order });

@@ -10,7 +10,7 @@ const { readDraft, updateDraft, clearDraft, selectOrderService } = require('../.
 const { scrollPage } = require('../../common/page-scroll');
 const { pendingHospitalPayment, clearHospitalPayment, payHospital } = require('../../common/hospital-payment');
 
-const departments = ['内科病区', '外科病区', '骨科病区', '神经内科病区'];
+const defaultDepartments = ['内科病区', '外科病区', '骨科病区', '神经内科病区'];
 const bedField = { name: 'bed', label: '床位号', placeholder: '请输入数字床位号', type: 'number', required: true };
 const genderField = { name: 'gender', label: '希望安排的护工性别', type: 'choice', options: ['男护工', '女护工'], required: true };
 const contactFields = groups[2].fields;
@@ -57,10 +57,11 @@ function scheduleErrors({ startDate, prepaidDays, submissionPending }) {
   return errors;
 }
 
-function infoErrors(values) {
+function infoErrors(values, allowedDepartments = defaultDepartments) {
   const errors = validate(normalize(values));
   delete errors.address;
-  if (!departments.includes(values.department)) errors.department = '请选择病区或科室';
+  if (!values.department) errors.department = '请选择病区或科室';
+  else if (!allowedDepartments.includes(values.department)) errors.department = '原病区或科室已停用，请重新选择';
   if (!values.noBed && !/^[0-9]+$/.test(values.bed)) {
     errors.bed = values.bed ? '床位号只能填写数字' : '请填写床位号';
   }
@@ -74,7 +75,7 @@ Page({
     formTitle, statusInset: 0, local: false, step: 1, departmentOpen: false, consentOpen: false, paymentOpen: false,
     demoTransactions: false, onlineOrdering: false, onlinePending: false, paymentBusy: false, paymentError: '', paymentLocation: '',
     paymentStage: '', submissionPending: false,
-    patientFields, bedField, genderField, noteField, departments,
+    patientFields, bedField, genderField, noteField, departments: defaultDepartments,
     tierOpen: false, tiers: [], tierId: '', tierText: '', tierAmountText: '', tierUnit: '',
     startDate: '', prepaidDays: 1, previewTotal: '', weekdays,
     startDateOpen: false, calendarMonth: '', calendarTitle: '', calendarDays: [], canGoBackMonth: false,
@@ -144,13 +145,15 @@ Page({
   },
 
   openDepartment() {
-    if (!this.data.paymentBusy && !this.data.submissionPending) this.setData({ departmentOpen: true });
+    if (this.data.paymentBusy || this.data.submissionPending) return;
+    this.setData({ departmentOpen: true });
+    if (!this.catalog) return this.loadPrices();
   },
   closeDepartment() { this.setData({ departmentOpen: false }); },
   keepOverlay() {},
   selectDepartment(event) {
     const value = event.currentTarget.dataset.value;
-    if (departments.includes(value)) this.updateField('department', value);
+    if (this.data.departments.includes(value)) this.updateField('department', value);
     this.closeDepartment();
   },
 
@@ -163,8 +166,11 @@ Page({
       if (!this.formDestroyed) {
         const tiers = catalog.items.map(item => ({ ...item, amountText: priceText(item.priceCents) }));
         const selected = tiers.find(item => item.id === this.data.tierId);
+        const departments = Array.isArray(catalog.departments) && catalog.departments.length
+          ? catalog.departments
+          : this.data.departments;
         this.setData({
-          tiers, tierText: selected?.name || this.data.tierText,
+          departments, tiers, tierText: selected?.name || this.data.tierText,
           tierAmountText: selected?.amountText || '', tierUnit: selected?.unit || '',
           previewTotal: prepaidTotal(selected, this.data.prepaidDays),
           demoTransactions: this.data.local && (catalog.trialOrdering === true || this.data.submissionPending),
@@ -361,7 +367,7 @@ Page({
     const errors = { ...this.data.errors };
     if (name === 'noBed' && value) delete errors.bed;
     if (errors[name]) {
-      const error = infoErrors(values)[name];
+      const error = infoErrors(values, this.data.departments)[name];
       if (error) errors[name] = error;
       else delete errors[name];
     }
@@ -379,7 +385,7 @@ Page({
     if (this.data.focusName === name) update.focusName = '';
     if (name !== 'phone' && typeof this.data.values[name] === 'string' && this.data.values[name]) {
       const errors = { ...this.data.errors };
-      const error = infoErrors(this.data.values)[name];
+      const error = infoErrors(this.data.values, this.data.departments)[name];
       if (error) errors[name] = error;
       else delete errors[name];
       update.errors = errors;
@@ -402,7 +408,7 @@ Page({
 
   async next() {
     if (this.data.quoteBusy) return;
-    const errors = { ...infoErrors(this.data.values), ...scheduleErrors(this.data) };
+    const errors = { ...infoErrors(this.data.values, this.data.departments), ...scheduleErrors(this.data) };
     if (!this.data.tierId) errors.tierId = '请选择陪护项目';
     if (Object.keys(errors).length) {
       this.showInfoErrors(errors);
@@ -545,7 +551,7 @@ Page({
   },
   async pay() {
     if (this.data.paymentBusy || this.data.quoteBusy || !this.data.quoteCurrent || !this.data.quote) return;
-    const errors = infoErrors(this.data.values);
+    const errors = infoErrors(this.data.values, this.data.departments);
     if (Object.keys(errors).length) {
       this.showInfoErrors(errors);
       return;
@@ -570,7 +576,7 @@ Page({
     if (!this.data.onlineOrdering || this.data.paymentBusy) return;
     if (!this.data.onlinePending && (!this.data.paymentOpen || !this.data.quoteCurrent
         || !this.data.agreementSignature || !this.checkSignatureIdentity())) return;
-    const errors = { ...infoErrors(this.data.values), ...scheduleErrors(this.data) };
+    const errors = { ...infoErrors(this.data.values, this.data.departments), ...scheduleErrors(this.data) };
     if (!this.data.onlinePending && Object.keys(errors).length) {
       this.showInfoErrors(errors);
       return;
@@ -622,7 +628,7 @@ Page({
     if (!this.data.demoTransactions || !environment().local || !this.data.paymentOpen || this.data.paymentBusy
         || !this.data.quoteCurrent || !this.data.quote || !this.data.agreement || !this.data.agreementSignature) return;
     if (!this.syncPendingSubmission()) return;
-    const errors = { ...infoErrors(this.data.values), ...scheduleErrors(this.data) };
+    const errors = { ...infoErrors(this.data.values, this.data.departments), ...scheduleErrors(this.data) };
     if (Object.keys(errors).length) {
       this.showInfoErrors(errors);
       return;

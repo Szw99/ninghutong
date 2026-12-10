@@ -13,6 +13,9 @@ import {
   requireHospitalCheckout, updateHospitalCatalog,
 } from './hospital-storage.mjs';
 import { RequestError } from './validation.mjs';
+import {
+  applySystemSettingsUpdate, editableSystemSettings, initialSystemDepartments, systemSettingsRecord, systemSettingsRowValues,
+} from './system-settings.mjs';
 
 export const pageSize = 6;
 export const sessionSeconds = 8 * 60 * 60;
@@ -145,11 +148,23 @@ function migrate(db, mode) {
         code TEXT NOT NULL DEFAULT '',
         UNIQUE (order_id, recipient_key)
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS system_config (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        revision INTEGER NOT NULL CHECK (revision >= 1),
+        departments_json TEXT NOT NULL CHECK (json_valid(departments_json)),
+        company_phone TEXT NOT NULL DEFAULT '',
+        agreement_seq INTEGER NOT NULL DEFAULT 0,
+        agreement_json TEXT CHECK (agreement_json IS NULL OR json_valid(agreement_json)),
+        updated_at TEXT NOT NULL DEFAULT '',
+        updated_by TEXT NOT NULL DEFAULT ''
+      ) STRICT;
       CREATE INDEX IF NOT EXISTS order_notice_due ON order_notice_outbox(status, next_attempt_at, id);
       CREATE INDEX IF NOT EXISTS order_notice_lease ON order_notice_outbox(status, lease_until);
     `);
     db.prepare(`INSERT INTO hospital_price_catalog (id, revision, items_json) VALUES (1, 1, ?)
       ON CONFLICT (id) DO NOTHING`).run(initialHospitalPrices());
+    db.prepare(`INSERT INTO system_config (id, revision, departments_json) VALUES (1, 1, ?)
+      ON CONFLICT (id) DO NOTHING`).run(initialSystemDepartments());
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -346,6 +361,11 @@ export function openStore(dbPath, mode) {
   const ownedOrderWithQuote = db.prepare(orderWithHospitalQuote + ' WHERE orders.order_id = ? AND orders.owner_key = ?');
   const requestOrderWithQuote = db.prepare(orderWithHospitalQuote + ' WHERE orders.owner_key = ? AND orders.request_key = ?');
   const readHospitalPrices = db.prepare('SELECT revision, items_json FROM hospital_price_catalog WHERE id = 1');
+  const readSystemConfig = db.prepare(`SELECT revision, departments_json, company_phone, agreement_seq, agreement_json, updated_at, updated_by
+    FROM system_config WHERE id = 1`);
+  const saveSystemConfig = db.prepare(`UPDATE system_config
+    SET revision = ?, departments_json = ?, company_phone = ?, agreement_seq = ?, agreement_json = ?, updated_at = ?, updated_by = ?
+    WHERE id = 1`);
   const saveHospitalPrices = db.prepare('UPDATE hospital_price_catalog SET revision = ?, items_json = ? WHERE id = 1');
   const savePriceHistory = db.prepare(`INSERT INTO hospital_price_history (revision, changed_at, changed_by, changes_json)
     VALUES (?, ?, ?, ?)`);
@@ -492,6 +512,21 @@ export function openStore(dbPath, mode) {
     },
     hospitalPrices() {
       return hospitalCatalogRecord(readHospitalPrices.get());
+    },
+    systemSettings(options) {
+      return systemSettingsRecord(readSystemConfig.get(), options);
+    },
+    updateSystemSettings(update, changedBy, options) {
+      return transaction(() => {
+        const row = readSystemConfig.get();
+        const current = editableSystemSettings(row, options);
+        const { changed, next } = applySystemSettingsUpdate(current, update, options);
+        if (changed) {
+          saveSystemConfig.run(...systemSettingsRowValues(next, new Date().toISOString(), changedBy));
+          return systemSettingsRecord(readSystemConfig.get(), options);
+        }
+        return systemSettingsRecord(row, options);
+      });
     },
     hospitalPriceHistory() {
       return readPriceHistory.all().map(hospitalHistoryRecord);

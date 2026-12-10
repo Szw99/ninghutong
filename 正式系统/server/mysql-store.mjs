@@ -11,6 +11,9 @@ import {
 } from './hospital-storage.mjs';
 import { RequestError } from './validation.mjs';
 import {
+  applySystemSettingsUpdate, editableSystemSettings, systemSettingsRecord, systemSettingsRowValues,
+} from './system-settings.mjs';
+import {
   createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentProofMismatch,
   paymentRecord, requirePaymentCheckout, requirePaymentProof, requireWechatOpenId,
 } from './wechat-payment-storage.mjs';
@@ -32,6 +35,7 @@ const insertHospitalSql = `
 
 const orderSummaryColumns = 'row_id, order_id, type, status, created_at, address, floor, department, no_bed, bed, patient, contact, amount, payment, dial_phone';
 const readHospitalCatalogSql = 'SELECT revision, items_json FROM hospital_price_catalog WHERE id = 1';
+const readSystemConfigSql = 'SELECT revision, departments_json, company_phone, agreement_seq, agreement_json, updated_at, updated_by FROM system_config WHERE id = 1';
 const paymentByRequestSql = 'SELECT * FROM hospital_payments WHERE owner_key = ? AND request_key = ?';
 const paymentByIdSql = 'SELECT * FROM hospital_payments WHERE order_id = ?';
 const expiredSessionCleanupInterval = 60_000;
@@ -265,6 +269,24 @@ export async function openMysqlStore({
     },
     async hospitalPrices() {
       return hospitalCatalogRecord(await one(readHospitalCatalogSql, []));
+    },
+    async systemSettings(options) {
+      return systemSettingsRecord(await one(readSystemConfigSql, []), options);
+    },
+    updateSystemSettings(update, changedBy, options) {
+      return transaction(async connection => {
+        const row = await one(readSystemConfigSql + ' FOR UPDATE', [], connection);
+        const current = editableSystemSettings(row, options);
+        const { changed, next } = applySystemSettingsUpdate(current, update, options);
+        if (changed) {
+          const updatedAt = new Date().toISOString();
+          await connection.execute(`UPDATE system_config
+            SET revision = ?, departments_json = ?, company_phone = ?, agreement_seq = ?, agreement_json = ?, updated_at = ?, updated_by = ?
+            WHERE id = 1`, systemSettingsRowValues(next, updatedAt, changedBy));
+          return systemSettingsRecord(await one(readSystemConfigSql, [], connection), options);
+        }
+        return systemSettingsRecord(row, options);
+      });
     },
     async hospitalPriceHistory() {
       const [rows] = await pool.query(`SELECT revision, changed_at, changed_by, changes_json

@@ -1,5 +1,6 @@
 import { icon } from './demo-icons.js';
 import { agreementSignatureDetails, createHospitalPriceEditor, signaturePathMarkup } from './hospital-admin.js';
+import { createSystemSettingsEditor } from './system-settings.js';
 
 const types = { hospital: '医院陪护', home: '居家陪护' };
 const statuses = {
@@ -109,10 +110,11 @@ function renderLogin(message = '', { focus = true, success = false } = {}) {
   if (view) clearTimeout(view.searchTimer);
   for (const name of requests.keys()) cancelRequest(name);
   view?.priceEditor.close();
+  view?.settingsEditor.close();
   view?.dialog.close();
   view?.agreementDialog.close();
   view = null;
-  root.classList.remove('admin-has-panel', 'admin-show-prices');
+  root.classList.remove('admin-has-panel', 'admin-show-prices', 'admin-show-subpage');
   root.removeAttribute('aria-busy');
   root.innerHTML = `<section class="admin-login" aria-labelledby="admin-login-heading">
     <div class="admin-login-header">
@@ -142,7 +144,7 @@ function renderDashboard({ focus = false } = {}) {
   view = {
     query: '', type: '', status: '', page: 1, totalPages: 1,
     listSnapshot: '', listQuery: '', detailId: null, detailSnapshot: '', noticeSnapshot: '',
-    workspace: 'orders', workspaceScroll: { orders: 0, prices: 0 },
+    workspace: 'orders', workspaceScroll: { orders: 0, prices: 0, settings: 0 },
   };
   root.removeAttribute('aria-busy');
   root.innerHTML = `
@@ -152,6 +154,7 @@ function renderDashboard({ focus = false } = {}) {
         <nav class="admin-sidebar-nav">
           <button type="button" class="admin-nav-item is-active" data-admin-action="show-orders-workspace" data-admin-workspace-target="orders" aria-current="page">${icon('clipboard')}<span>订单管理</span></button>
           <button type="button" class="admin-nav-item" data-admin-action="show-prices" data-admin-workspace-target="prices">${icon('card')}<span>医院陪护价格设置</span></button>
+          <button type="button" class="admin-nav-item" data-admin-action="show-settings" data-admin-workspace-target="settings">${icon('settings')}<span>系统设置</span></button>
           <button type="button" class="admin-nav-item" data-admin-action="notice">${icon('inbox')}<span>新单提醒</span></button>
         </nav>
         <div class="admin-sidebar-foot"><button type="button" class="admin-signout" data-admin-action="sign-out">${icon('user')}<span>退出登录</span></button></div>
@@ -166,6 +169,7 @@ function renderDashboard({ focus = false } = {}) {
         <nav class="admin-compact-nav" aria-label="后台导航">
           <button class="admin-text-button is-active" type="button" data-admin-action="show-orders-workspace" data-admin-workspace-target="orders" aria-current="page">订单管理</button>
           <button class="admin-text-button" type="button" data-admin-action="show-prices" data-admin-workspace-target="prices">医院陪护价格设置</button>
+          <button class="admin-text-button" type="button" data-admin-action="show-settings" data-admin-workspace-target="settings">系统设置</button>
         </nav>
         <div class="admin-workspace" data-admin-orders-workspace>
           <div class="admin-content">
@@ -202,6 +206,14 @@ function renderDashboard({ focus = false } = {}) {
           </div>
           <div data-price-body></div>
         </section>
+        <section class="admin-settings-page" data-admin-settings aria-labelledby="care-admin-settings" hidden>
+          <h1 id="care-admin-settings" class="admin-sr-only">系统设置</h1>
+          <div class="admin-price-feedback">
+            <p role="status" data-settings-message></p>
+            <button type="button" class="admin-text-button" data-settings-retry hidden>重新加载</button>
+          </div>
+          <div data-settings-body></div>
+        </section>
       </div>
     </div>
     <dialog class="admin-dialog" id="notice-dialog" aria-labelledby="care-admin-notice"></dialog>
@@ -221,6 +233,8 @@ function renderDashboard({ focus = false } = {}) {
   view.ordersWorkspace = root.querySelector('[data-admin-orders-workspace]');
   view.prices = root.querySelector('[data-admin-prices]');
   view.priceEditor = createHospitalPriceEditor(view.prices, { api, handleSessionError, escape, formatDate: (value) => date(value, fullDate) });
+  view.settings = root.querySelector('[data-admin-settings]');
+  view.settingsEditor = createSystemSettingsEditor(view.settings, { api, handleSessionError, escape, formatDate: (value) => date(value, fullDate) });
   view.search.addEventListener('input', (event) => {
     if (!event.isComposing) scheduleSearch();
   });
@@ -237,9 +251,13 @@ function switchWorkspace(workspace) {
   view.workspaceScroll[view.workspace] = window.scrollY;
   view.workspace = workspace;
   const prices = workspace === 'prices';
-  view.ordersWorkspace.hidden = prices;
+  const settings = workspace === 'settings';
+  const subpage = prices || settings;
+  view.ordersWorkspace.hidden = subpage;
   view.prices.hidden = !prices;
+  view.settings.hidden = !settings;
   root.classList.toggle('admin-show-prices', prices);
+  root.classList.toggle('admin-show-subpage', subpage);
   for (const button of root.querySelectorAll('[data-admin-workspace-target]')) {
     const selected = button.dataset.adminWorkspaceTarget === workspace;
     button.classList.toggle('is-active', selected);
@@ -248,6 +266,7 @@ function switchWorkspace(workspace) {
   }
   window.scrollTo(0, view.workspaceScroll[workspace]);
   if (prices) view.priceEditor.open();
+  if (settings) view.settingsEditor.open();
 }
 
 function syncFilters() {
@@ -841,11 +860,14 @@ root.addEventListener('submit', async (event) => {
 document.addEventListener('visibilitychange', () => {
   if (!view || document.visibilityState !== 'visible') return;
   if (view.workspace === 'prices') view.priceEditor.open();
+  else if (view.workspace === 'settings') view.settingsEditor.open();
   else refreshDashboard();
 });
 
 window.addEventListener('focus', () => {
-  if (view?.workspace === 'prices' && document.visibilityState === 'visible') view.priceEditor.open();
+  if (document.visibilityState !== 'visible') return;
+  if (view?.workspace === 'prices') view.priceEditor.open();
+  else if (view?.workspace === 'settings') view.settingsEditor.open();
 });
 
 root.addEventListener('keydown', (event) => {
@@ -879,6 +901,7 @@ document.addEventListener('click', (event) => {
   switch (adminAction) {
     case 'show-orders-workspace': switchWorkspace('orders'); break;
     case 'show-prices': switchWorkspace('prices'); break;
+    case 'show-settings': switchWorkspace('settings'); break;
     case 'all':
       if (button.matches('.admin-nav-item')) closeDetail({ focus: false });
       changeFilters({ query: '', type: '', status: '' });

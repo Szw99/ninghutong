@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { initialHospitalPrices } from './hospital-storage.mjs';
+import { initialSystemDepartments } from './system-settings.mjs';
 
 const schemaVersion = '3';
 const indexVersion = '1';
@@ -129,6 +130,27 @@ const paymentIntegrationTables = {
   `,
 };
 
+const systemConfigTable = `
+  id TINYINT UNSIGNED PRIMARY KEY CHECK (id = 1),
+  revision INT UNSIGNED NOT NULL CHECK (revision >= 1),
+  departments_json JSON NOT NULL,
+  company_phone VARCHAR(25) NOT NULL DEFAULT '',
+  agreement_seq INT UNSIGNED NOT NULL DEFAULT 0,
+  agreement_json JSON,
+  updated_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+  updated_by VARCHAR(255) NOT NULL DEFAULT ''
+`;
+
+async function addSystemConfig(connection, tables) {
+  if (!tables.has('system_config')) {
+    await connection.query(`CREATE TABLE IF NOT EXISTS system_config (${systemConfigTable}) ${tableOptions}`);
+  } else if (tables.get('system_config') !== 'BASE TABLE') {
+    throw new Error('MySQL 系统设置数据表结构不兼容');
+  }
+  await connection.execute(`INSERT INTO system_config (id, revision, departments_json) VALUES (1, 1, ?)
+    ON DUPLICATE KEY UPDATE id = id`, [initialSystemDepartments()]);
+}
+
 async function addPaymentIntegration(connection, tables) {
   for (const [name, columns] of Object.entries(paymentIntegrationTables)) {
     if (!tables.has(name)) await connection.query(`CREATE TABLE IF NOT EXISTS ${name} (${columns}) ${tableOptions}`);
@@ -233,6 +255,7 @@ export async function migrateMysql(pool, mode) {
       if (settings.get('index_version') !== indexVersion) await addPerformanceIndexes(connection);
       await addHospitalCheckout(connection, tables, settings.get('hospital_checkout_schema'));
       await addPaymentIntegration(connection, tables);
+      await addSystemConfig(connection, tables);
       return;
     }
     if (version !== '0' && version !== '1' && version !== '2') throw new Error('MySQL 数据库版本与当前服务不兼容');
@@ -252,6 +275,7 @@ export async function migrateMysql(pool, mode) {
     if (settings.get('index_version') !== indexVersion) await addPerformanceIndexes(connection);
     await addHospitalCheckout(connection, tables, settings.get('hospital_checkout_schema'));
     await addPaymentIntegration(connection, tables);
+    await addSystemConfig(connection, tables);
   } finally {
     let reusable = true;
     if (locked) {
