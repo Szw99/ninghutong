@@ -59,11 +59,6 @@ function serviceName(order) {
   return Object.hasOwn(types, order.type) ? types[order.type] : '—';
 }
 
-function dialableNumber(order) {
-  const number = String(order.dialPhone || order.phone || '').trim().replace(/[ ()-]/g, '');
-  return /^\+?\d{7,15}$/.test(number) ? number : '';
-}
-
 async function api(path, { method = 'GET', data, signal } = {}) {
   const headers = { Accept: 'application/json' };
   if (data) headers['Content-Type'] = 'application/json';
@@ -516,7 +511,6 @@ function scheduleFields(quote) {
 }
 
 function detailMarkup(order) {
-  const phone = dialableNumber(order);
   const hospital = order.type === 'hospital';
   const testOrder = isTestOrder(order);
   const quote = order.hospitalQuote;
@@ -541,8 +535,6 @@ function detailMarkup(order) {
   </div>`;
   return `${panelHeader('订单详情', '', 'care-admin-detail', feedback)}
     <div class="admin-panel-body">
-      <div class="admin-desktop-status"><span>订单状态</span>${statusBadge(order)}</div>
-      ${testOrder && order.status === 'refundRequested' ? '<p class="admin-note">仅记录测试退款申请。</p>' : ''}
       ${detailGroup('服务信息', field('服务类型', serviceName(order)) + service, hospital ? 'bed' : 'home')}
       ${detailGroup('联系人信息', contact, 'user')}
       ${detailGroup('订单信息', record, 'clipboard')}
@@ -551,10 +543,6 @@ function detailMarkup(order) {
         <h3><span class="admin-detail-section-icon">${icon('clipboard')}</span>服务知情同意书</h3>
         <button type="button" class="admin-outline-button" data-admin-action="agreement" aria-haspopup="dialog">查看签署记录</button>
       </section>` : ''}
-    </div>
-    <div class="admin-panel-actions">
-      ${phone ? `<a class="admin-primary-button" data-admin-call href="tel:${escape(phone)}">${icon('phone')}拨打电话</a>`
-        : '<button type="button" class="admin-outline-button" data-admin-action="close">返回列表</button>'}
     </div>`;
 }
 
@@ -598,7 +586,6 @@ async function showDetail(id, { focus = true, quiet = false } = {}) {
     if (request.signal.aborted) return;
     const active = document.activeElement;
     const previouslyFocused = view.panel.contains(active);
-    const focusedCall = active?.hasAttribute('data-admin-call');
     const focusedAction = active?.dataset.adminAction;
     const moveFromRetry = retryFocused && (focusedAction === 'retry-detail' || active === document.body);
     const snapshot = JSON.stringify(order);
@@ -612,8 +599,7 @@ async function showDetail(id, { focus = true, quiet = false } = {}) {
     view.panel.innerHTML = detailMarkup(order);
     view.panel.querySelector('.admin-panel-body').scrollTop = scrollTop;
     if (previouslyFocused || moveFromRetry) {
-      const restore = view.panel.querySelector(focusedCall ? '[data-admin-call]'
-        : `[data-admin-action="${focusedAction || 'close'}"]`);
+      const restore = view.panel.querySelector(`[data-admin-action="${focusedAction || 'close'}"]`);
       (restore && !restore.closest('[hidden]') ? restore : view.panel.querySelector('[data-admin-action="close"]')).focus({ preventScroll: true });
     }
   } catch (error) {

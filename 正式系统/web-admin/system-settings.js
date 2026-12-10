@@ -127,29 +127,21 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
     }
     const busy = Boolean(savingSection);
     const activeCount = current.departments.filter(item => item.active).length;
-    const versionText = current.agreement?.version || '默认版本';
-    const updatedMeta = current.updatedAt
-      ? `最近更新：${formatDate(current.updatedAt)}${current.updatedBy ? '（' + escape(current.updatedBy) + '）' : ''}`
-      : '';
+    const versionText = current.agreement?.version || '';
 
     body.innerHTML = `
       <article class="admin-settings-card" aria-labelledby="settings-hotline-title">
         <div class="admin-settings-card-head">
-          <div>
-            <h2 id="settings-hotline-title">护理咨询热线</h2>
-            <p class="admin-price-muted">用于患者端首页与居家预约成功页的一键拨打，保存后立即生效。</p>
-          </div>
-          ${updatedMeta ? `<span class="admin-price-muted">${updatedMeta}</span>` : ''}
+          <h2 id="settings-hotline-title">护理咨询热线</h2>
         </div>
         <form class="admin-settings-inline-form" data-settings-hotline-form novalidate>
-          <label class="admin-price-form-field">
-            <span>咨询电话</span>
+          <div class="admin-price-form-field">
             <input name="companyPhone" type="tel" maxlength="25" value="${escape(hotlineValue)}"
-              placeholder="例如 13694770135" aria-invalid="${hotlineError ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
+              aria-label="护理咨询热线" placeholder="请输入咨询电话" aria-invalid="${hotlineError ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
             <span class="admin-price-error" role="alert">${escape(hotlineError)}</span>
-          </label>
+          </div>
           <button type="submit" class="admin-primary-button" ${busy || stale ? 'disabled' : ''}>
-            ${savingSection === 'hotline' ? '保存中…' : '保存热线'}
+            ${savingSection === 'hotline' ? '保存中…' : '保存'}
           </button>
         </form>
         ${feedbackMarkup('hotline')}
@@ -157,28 +149,23 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
 
       <article class="admin-settings-card" aria-labelledby="settings-dept-title">
         <div class="admin-settings-card-head">
-          <div>
-            <h2 id="settings-dept-title">医院病区 / 科室设置</h2>
-            <p class="admin-price-muted">患者端医院陪护仅显示启用中的科室；停用或删除不会影响历史订单。</p>
-          </div>
-          <span class="admin-price-muted">启用 ${activeCount} / 共 ${current.departments.length} 个</span>
+          <h2 id="settings-dept-title">医院科室</h2>
         </div>
         <form class="admin-settings-inline-form" data-settings-dept-create-form novalidate>
-          <label class="admin-price-form-field">
-            <span>新增病区或科室</span>
+          <div class="admin-price-form-field">
             <input name="departmentName" type="text" maxlength="40" value="${escape(newDeptValue)}"
-              placeholder="输入科室名称，例如 心内科病区" aria-invalid="${newDeptError ? 'true' : 'false'}"
+              aria-label="新增科室名称" placeholder="输入新科室名称" aria-invalid="${newDeptError ? 'true' : 'false'}"
               ${busy || stale || current.departments.length >= maxDepartments ? 'disabled' : ''}>
             <span class="admin-price-error" role="alert">${escape(newDeptError)}</span>
-          </label>
+          </div>
           <button type="submit" class="admin-primary-button" ${busy || stale || current.departments.length >= maxDepartments ? 'disabled' : ''}>
-            ${savingSection === 'department-create' ? '添加中…' : '新增科室'}
+            ${savingSection === 'department-create' ? '添加中…' : '新增'}
           </button>
         </form>
         ${feedbackMarkup('department')}
-        <table class="admin-price-table admin-settings-dept-table" role="table" aria-label="医院病区和科室列表">
+        <table class="admin-price-table admin-settings-dept-table" role="table" aria-label="医院科室列表">
           <thead>
-            <tr><th scope="col">病区 / 科室名称</th><th scope="col">状态</th><th scope="col">操作</th></tr>
+            <tr><th scope="col">科室名称</th><th scope="col">状态</th><th scope="col">操作</th></tr>
           </thead>
           <tbody>
             ${current.departments.map(dept => {
@@ -193,7 +180,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
                       <span class="admin-price-error" role="alert">${escape(editingDeptError)}</span>
                     </div>
                   </td>
-                  <td><span class="admin-status admin-status--${dept.active ? 'paid' : 'refunded'}">${dept.active ? '启用中' : '已停用'}</span></td>
+                  <td><span class="admin-status admin-status--${dept.active ? 'paid' : 'refunded'}">${dept.active ? '启用' : '停用'}</span></td>
                   <td class="admin-settings-dept-actions">
                     <button type="button" class="admin-text-button" data-dept-action="save" data-dept-id="${escape(dept.id)}" ${busy ? 'disabled' : ''}>保存</button>
                     <button type="button" class="admin-text-button" data-dept-action="cancel" ${busy ? 'disabled' : ''}>取消</button>
@@ -202,16 +189,14 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
               }
               return `<tr data-dept-id="${escape(dept.id)}">
                 <th scope="row">${escape(dept.name)}</th>
-                <td><span class="admin-status admin-status--${dept.active ? 'paid' : 'refunded'}">${dept.active ? '启用中' : '已停用'}</span></td>
+                <td><span class="admin-status admin-status--${dept.active ? 'paid' : 'refunded'}">${dept.active ? '启用' : '停用'}</span></td>
                 <td class="admin-settings-dept-actions">
                   <button type="button" class="admin-text-button" data-dept-action="edit" data-dept-id="${escape(dept.id)}" ${busy || stale ? 'disabled' : ''}>编辑</button>
                   <button type="button" class="admin-text-button" data-dept-action="toggle" data-dept-id="${escape(dept.id)}"
                     data-dept-next="${dept.active ? 'false' : 'true'}"
-                    ${busy || stale || isLastActive ? 'disabled' : ''}
-                    ${isLastActive ? 'title="至少保留一个启用中的科室"' : ''}>${dept.active ? '停用' : '启用'}</button>
+                    ${busy || stale || isLastActive ? 'disabled' : ''}>${dept.active ? '停用' : '启用'}</button>
                   <button type="button" class="admin-text-button admin-settings-danger" data-dept-action="delete" data-dept-id="${escape(dept.id)}"
-                    ${busy || stale || isLastActive ? 'disabled' : ''}
-                    ${isLastActive ? 'title="至少保留一个启用中的科室"' : ''}>删除</button>
+                    ${busy || stale || isLastActive ? 'disabled' : ''}>删除</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -221,11 +206,8 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
 
       <article class="admin-settings-card" aria-labelledby="settings-agreement-title">
         <div class="admin-settings-card-head">
-          <div>
-            <h2 id="settings-agreement-title">住院陪护服务知情同意书</h2>
-            <p class="admin-price-muted">保存后自动升级版本号；新下单强制签署新版，历史订单保留当时签署的原文与笔迹。</p>
-          </div>
-          <span class="admin-status admin-status--reserved">当前版本：${escape(versionText)}</span>
+          <h2 id="settings-agreement-title">住院陪护服务知情同意书</h2>
+          ${versionText ? `<span class="admin-price-muted">${escape(versionText)}</span>` : ''}
         </div>
         <form class="admin-settings-agreement-form" data-settings-agreement-form novalidate>
           <div class="admin-settings-grid">
@@ -236,33 +218,33 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
               <span class="admin-price-error" role="alert">${escape(agreementErrors.title || '')}</span>
             </label>
             <label class="admin-price-form-field">
-              <span>护理公司名称</span>
+              <span>护理公司</span>
               <input name="company" type="text" maxlength="80" value="${escape(agreementDraft.company)}"
                 aria-invalid="${agreementErrors.company ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
               <span class="admin-price-error" role="alert">${escape(agreementErrors.company || '')}</span>
             </label>
             <label class="admin-price-form-field">
-              <span>甲方名称</span>
+              <span>甲方</span>
               <input name="partyA" type="text" maxlength="40" value="${escape(agreementDraft.partyA)}"
                 aria-invalid="${agreementErrors.partyA ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
               <span class="admin-price-error" role="alert">${escape(agreementErrors.partyA || '')}</span>
             </label>
             <label class="admin-price-form-field">
-              <span>乙方名称</span>
+              <span>乙方</span>
               <input name="partyB" type="text" maxlength="40" value="${escape(agreementDraft.partyB)}"
                 aria-invalid="${agreementErrors.partyB ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
               <span class="admin-price-error" role="alert">${escape(agreementErrors.partyB || '')}</span>
             </label>
           </div>
           <label class="admin-price-form-field">
-            <span>协议顶部说明（选填）</span>
+            <span>顶部说明</span>
             <textarea name="notice" rows="2" maxlength="300"
               aria-invalid="${agreementErrors.notice ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>${escape(agreementDraft.notice)}</textarea>
             <span class="admin-price-error" role="alert">${escape(agreementErrors.notice || '')}</span>
           </label>
           <div class="admin-settings-clauses">
             <div class="admin-settings-clauses-head">
-              <strong>协议条款（${agreementDraft.sections.length} 条）</strong>
+              <strong>条款</strong>
               <button type="button" class="admin-text-button" data-agreement-action="add-section"
                 ${busy || stale || agreementDraft.sections.length >= maxSections ? 'disabled' : ''}>+ 新增条款</button>
             </div>
@@ -270,29 +252,29 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
             ${agreementDraft.sections.map((item, index) => `
               <div class="admin-settings-clause" data-clause-index="${index}">
                 <div class="admin-settings-clause-head">
-                  <label class="admin-price-form-field">
-                    <span>条款 ${index + 1} 标题</span>
+                  <div class="admin-price-form-field">
                     <input type="text" maxlength="60" data-clause-field="title" data-clause-index="${index}" value="${escape(item.title)}"
+                      aria-label="条款 ${index + 1} 标题" placeholder="条款标题"
                       aria-invalid="${agreementErrors[`sections.${index}.title`] ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>
                     <span class="admin-price-error" role="alert">${escape(agreementErrors[`sections.${index}.title`] || '')}</span>
-                  </label>
+                  </div>
                   <button type="button" class="admin-text-button admin-settings-danger" data-agreement-action="remove-section"
                     data-clause-index="${index}" ${busy || stale || agreementDraft.sections.length <= 1 ? 'disabled' : ''}>删除</button>
                 </div>
-                <label class="admin-price-form-field">
-                  <span>条款正文</span>
+                <div class="admin-price-form-field">
                   <textarea rows="3" maxlength="1500" data-clause-field="content" data-clause-index="${index}"
+                    aria-label="条款 ${index + 1} 正文" placeholder="条款正文"
                     aria-invalid="${agreementErrors[`sections.${index}.content`] ? 'true' : 'false'}" ${busy || stale ? 'disabled' : ''}>${escape(item.content)}</textarea>
                   <span class="admin-price-error" role="alert">${escape(agreementErrors[`sections.${index}.content`] || '')}</span>
-                </label>
+                </div>
               </div>
             `).join('')}
           </div>
           ${feedbackMarkup('agreement')}
           <div class="admin-price-actions">
-            <button type="button" class="admin-text-button" data-agreement-action="reset" ${busy || !agreementDirty ? 'disabled' : ''}>还原未保存内容</button>
+            <button type="button" class="admin-text-button" data-agreement-action="reset" ${busy || !agreementDirty ? 'disabled' : ''}>重置</button>
             <button type="submit" class="admin-primary-button" ${busy || stale ? 'disabled' : ''}>
-              ${savingSection === 'agreement' ? '保存中…' : '保存同意书'}
+              ${savingSection === 'agreement' ? '保存中…' : '保存'}
             </button>
           </div>
         </form>
@@ -404,7 +386,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
       void save('hotline', { section: 'hotline', companyPhone: hotlineValue.trim() }, {
         onSuccess() {
           hotlineDirty = false;
-          sectionFeedback.hotline = { error: false, text: '护理咨询热线已保存，小程序已同步生效。' };
+          sectionFeedback.hotline = { error: false, text: '已保存' };
         },
       });
       return;
@@ -420,7 +402,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
         onSuccess() {
           newDeptValue = '';
           newDeptError = '';
-          sectionFeedback.department = { error: false, text: '新科室已添加并启用。' };
+          sectionFeedback.department = { error: false, text: '已添加' };
         },
       });
       return;
@@ -428,7 +410,6 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
     if (event.target.matches('[data-settings-agreement-form]')) {
       agreementErrors = validateAgreementDraft(agreementDraft);
       if (Object.keys(agreementErrors).length) {
-        sectionFeedback.agreement = { error: true, text: '请先修正标红的同意书内容。' };
         render();
         return;
       }
@@ -439,9 +420,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
           const version = updated.agreement?.version;
           sectionFeedback.agreement = {
             error: false,
-            text: version && version !== prevVersion
-              ? `知情同意书已保存，版本已更新为 ${version}。`
-              : '知情同意书内容无变化。',
+            text: version && version !== prevVersion ? `已保存（${version}）` : '已保存',
           };
         },
       });
@@ -479,7 +458,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
             editingDeptId = '';
             editingDeptValue = '';
             editingDeptError = '';
-            sectionFeedback.department = { error: false, text: '科室名称已更新。' };
+            sectionFeedback.department = { error: false, text: '已保存' };
           },
         });
       } else if (deptAction === 'toggle' && target) {
@@ -487,14 +466,14 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
         void save('department', { section: 'department', action: 'toggle', id, active }, {
           busyKey: 'department-toggle',
           onSuccess() {
-            sectionFeedback.department = { error: false, text: `已${active ? '启用' : '停用'}「${target.name}」。` };
+            sectionFeedback.department = { error: false, text: active ? '已启用' : '已停用' };
           },
         });
       } else if (deptAction === 'delete' && target) {
         void save('department', { section: 'department', action: 'delete', id }, {
           busyKey: 'department-delete',
           onSuccess() {
-            sectionFeedback.department = { error: false, text: `已删除科室「${target.name}」。` };
+            sectionFeedback.department = { error: false, text: '已删除' };
           },
         });
       }

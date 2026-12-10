@@ -397,7 +397,6 @@
 }
 .admin-settings-inline-form > .admin-primary-button {
   min-height: 40px;
-  margin-top: 22px;
 }
 .admin-settings-feedback {
   margin: 0;
@@ -475,7 +474,6 @@
 }
 .admin-settings-clause-head > button {
   min-height: 40px;
-  margin-top: 22px;
   flex-shrink: 0;
 }
 
