@@ -182,7 +182,7 @@
       <text class="patient-header-title">服务知情同意书</text>
     </view>
   </view>
-  <scroll-view class="agreement-body" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+  <scroll-view class="agreement-body agreement-body-readonly" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
     <view class="agreement-paper" wx:if="{{agreementError}}">
       <text>{{agreementError}}</text><button class="button text-button" bindtap="openAgreementEvidence">重试</button>
     </view>
@@ -201,6 +201,5 @@
       </view>
     </block>
   </scroll-view>
-  <view class="agreement-footer agreement-actions"><button class="button primary" bindtap="closeAgreementEvidence">返回订单</button></view>
 </view>
 <page-loading message="{{agreementBusy ? '正在加载已签协议…' : refundBusy ? (checkingRefund ? '正在查询退款申请…' : '正在提交退款申请…') : openingPage ? '正在打开…' : busy || blockingRefresh ? '正在加载订单详情…' : ''}}" />

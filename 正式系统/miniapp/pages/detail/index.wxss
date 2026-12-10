@@ -131,3 +131,4 @@
 .manage-reject-btn { border-color: #edd4d0; color: #ae2520; }
 .manage-approve-btn { border: 1px solid #367a43; background: #367a43; color: #fff; }
 .manage-reject-confirm { border-color: #ae2520; background: #ae2520; }
+.agreement-body-readonly { box-sizing: border-box; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
