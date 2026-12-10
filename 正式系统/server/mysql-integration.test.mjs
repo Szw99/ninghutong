@@ -431,3 +431,214 @@ test('MySQL 登录后分批清理过期会话，旧令牌即时失效', optIn, a
   const [remaining] = await query('SELECT COUNT(*) AS count FROM sessions WHERE expires_at <= ?', [now]);
   assert.equal(Number(remaining.count), 10);
 });
+
+test('MySQL 系统设置跨实例生效：热线、科室停用与知情同意书升版和版本冲突', optIn, async (t) => {
+  const { start } = await fixture(t);
+  const [first, second] = await Promise.all([start('demo'), start('demo')]);
+  const admin = await first.admin();
+  const patient = await second.identity('patient');
+
+  const initial = await first.call('/api/admin/settings', admin);
+  assert.equal(initial.status, 200);
+  const rev0 = initial.body.revision;
+
+  const updatedPhone = await first.call('/api/admin/settings', {
+    ...admin,
+    body: { revision: rev0, section: 'hotline', companyPhone: '0375-2721120' },
+  });
+  assert.equal(updatedPhone.status, 200);
+  assert.equal(updatedPhone.body.revision, rev0 + 1);
+
+  // 另一实例立即读到最新热线，且使用旧版本号保存时触发 409 乐观锁
+  const config = await second.call('/api/config');
+  assert.equal(config.body.companyPhone, '0375-2721120');
+  const staleConflict = await second.call('/api/admin/settings', {
+    ...admin,
+    body: { revision: rev0, section: 'hotline', companyPhone: '0375-2721199' },
+  });
+  assert.equal(staleConflict.status, 409);
+
+  // 新增科室并更新同意书 -> 自动升版，历史订单不受停用科室或新版协议影响
+  const savedDepts = await second.call('/api/admin/settings', {
+    ...admin,
+    body: {
+      revision: updatedPhone.body.revision,
+      section: 'department',
+      action: 'create',
+      name: '心内科病区',
+    },
+  });
+  assert.equal(savedDepts.status, 200);
+
+  const saved = await second.call('/api/admin/settings', {
+    ...admin,
+    body: {
+      revision: savedDepts.body.revision,
+      section: 'agreement',
+      title: savedDepts.body.agreement.title,
+      partyA: savedDepts.body.agreement.partyA,
+      partyB: savedDepts.body.agreement.partyB,
+      company: savedDepts.body.agreement.company,
+      notice: 'MySQL 跨实例正式条款说明',
+      sections: savedDepts.body.agreement.sections,
+    },
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.agreement.version, 'hospital-agreement-v1');
+
+  const placed = await first.call('/api/demo/patient/hospital-orders', {
+    ...patient,
+    key: 'mysql-settings-order-1',
+    body: {
+      ...hospital,
+      department: '心内科病区',
+      agreementVersion: saved.body.agreement.version,
+    },
+  });
+  assert.equal(placed.status, 201);
+  const evidence = await second.call(`/api/admin/orders/${placed.body.order.id}/agreement`, admin);
+  assert.equal(evidence.status, 200);
+  assert.equal(evidence.body.evidence.agreement.notice, 'MySQL 跨实例正式条款说明');
+});
+
+test('MySQL 医院待付款超时关闭与正式退款全链路（驳回重提、失败重试与回调到账）', optIn, async (t) => {
+  const { start } = await fixture(t);
+  let clock = Date.now();
+  const paidOrders = new Map();
+  const closedOrders = [];
+  const refundOutcomes = [];
+  const refundMeta = new Map();
+  const wechat = {
+    appId: 'wx1234567890abcdef',
+    appSecret: 'test-secret',
+    async fetch(url) {
+      const code = new URL(url).searchParams.get('js_code');
+      return Response.json({ openid: 'openid-' + code, session_key: 'session-' + code });
+    },
+  };
+  const confirmedAgreement = {
+    version: 'hospital-formal-v1',
+    title: '住院陪护服务知情同意书',
+    company: '赤峰市健宁养老护理有限公司',
+    partyA: '患者或家属',
+    partyB: '陪护服务人员',
+    notice: '正式服务条款。',
+    sections: [{ title: '一、服务说明', content: '按约定提供住院陪护服务。' }],
+  };
+  const payment = {
+    appId: wechat.appId,
+    agreement: confirmedAgreement,
+    gateway: {
+      async createPayment({ orderId }) { return { timeStamp: '1700000000', nonceStr: 'n', package: 'prepay_id=' + orderId, signType: 'RSA', paySign: 'sig' }; },
+      async queryPayment(orderId) { return paidOrders.get(orderId) || { paid: false, tradeState: 'NOTPAY' }; },
+      async closePayment(orderId) { closedOrders.push(orderId); },
+      async readNotification(raw) { return JSON.parse(raw.toString('utf8')); },
+      async createRefund({ orderId, refundId, refundCents }) {
+        const next = refundOutcomes.shift() || 'SUCCESS';
+        if (next === 'THROW') throw new Error('模拟微信超时');
+        refundMeta.set(refundId, { orderId, refundCents });
+        return { orderId, refundId, wechatRefundId: 'WX-' + refundId, status: next, refundCents };
+      },
+      async queryRefund(refundId) {
+        const meta = refundMeta.get(refundId);
+        return { ...meta, refundId, wechatRefundId: 'WX-' + refundId, status: 'SUCCESS' };
+      },
+      async readRefundNotification(raw) { return JSON.parse(raw.toString('utf8')); },
+    },
+  };
+  const prodOptions = {
+    adminUsername: 'mysql-admin',
+    adminPassword: 'mysql-admin-password-2026',
+    wechat,
+    payment,
+    now: () => clock,
+    paymentExpiryMs: 30 * 60 * 1000,
+  };
+  const [first, second] = await Promise.all([start('production', prodOptions), start('production', prodOptions)]);
+  const adminLogin = await first.call('/api/auth/admin', {
+    body: { username: 'mysql-admin', password: 'mysql-admin-password-2026' },
+  });
+  const adminCookie = adminLogin.cookie.split(';')[0];
+  const patientLogin = await first.call('/api/auth/wechat', { body: { code: 'p1', entry: 'patient' } });
+  const patientToken = patientLogin.body.token;
+  const prices = await first.call('/api/hospital/prices?scheduled=1');
+  const checkoutBody = {
+    patient: '测试患者', selfCare: '半自理', contact: '家属', phone: '13800138000', note: '',
+    department: '内科病区', bed: '012', noBed: false, gender: '女护工', consent: true,
+    tierId: prices.body.items[0].id, priceRevision: prices.body.revision,
+    startDate: '2026-12-10', prepaidDays: 2,
+    agreementVersion: confirmedAgreement.version,
+    signature: trialHospitalCheckout.signature,
+  };
+
+  // 1) 未付款订单在 30 分钟内可见，超时自动关单并调用微信关单
+  const pending1 = await first.call('/api/patient/hospital-payments', {
+    token: patientToken, key: 'mysql-pay-expire', body: checkoutBody,
+  });
+  assert.equal(pending1.status, 200);
+  const pendingList = await second.call('/api/patient/hospital-payments/pending', { token: patientToken });
+  assert.equal(pendingList.body.payments.length, 1);
+  assert.equal(pendingList.body.payments[0].id, pending1.body.orderId);
+
+  clock = Date.parse(pending1.body.expiresAt) + 1000;
+  const expiredQuery = await second.call('/api/patient/hospital-payments/query', {
+    token: patientToken, body: { id: pending1.body.orderId, resume: true },
+  });
+  assert.equal(expiredQuery.status, 409);
+  assert.ok(closedOrders.includes(pending1.body.orderId));
+
+  // 2) 第二笔付款成功 -> 申请退款 -> 驳回 -> 重提 -> 首次失败 -> 重试返回 PROCESSING -> 回调完成
+  clock = Date.now();
+  const pending2 = await first.call('/api/patient/hospital-payments', {
+    token: patientToken, key: 'mysql-pay-refund', body: checkoutBody,
+  });
+  assert.equal(pending2.status, 200);
+  const orderId = pending2.body.orderId;
+  const firstTier = prices.body.items[0];
+  const totalCents = firstTier.priceCents * (firstTier.unit === '12小时' ? 4 : 2);
+  const proof = { paid: true, orderId, openid: 'openid-p1', totalCents, transactionId: 'TX-MYSQL-1' };
+  paidOrders.set(orderId, proof);
+  const settled = await second.call('/api/patient/hospital-payments/query', {
+    token: patientToken, body: { id: orderId },
+  });
+  assert.equal(settled.status, 200);
+  assert.equal(settled.body.order.id, orderId);
+
+  const applied = await first.call(`/api/patient/orders/${orderId}/refund`, {
+    token: patientToken, body: { reason: '计划变更' },
+  });
+  assert.equal(applied.status, 200);
+  assert.equal(applied.body.order.status, 'refundRequested');
+
+  const rejected = await second.call(`/api/manage/orders/${orderId}/refund/reject`, {
+    cookie: adminCookie, body: { rejectReason: '请先联系护理部核实' },
+  });
+  assert.equal(rejected.status, 200);
+  assert.equal(rejected.body.order.status, 'paid');
+  assert.equal(rejected.body.order.refund.rejectReason, '请先联系护理部核实');
+
+  const reapplied = await first.call(`/api/patient/orders/${orderId}/refund`, {
+    token: patientToken, body: { reason: '已核实需全额退款' },
+  });
+  assert.equal(reapplied.status, 200);
+
+  refundOutcomes.push('THROW', 'PROCESSING');
+  const failed = await second.call(`/api/manage/orders/${orderId}/refund/approve`, { cookie: adminCookie, body: {} });
+  assert.equal(failed.status, 200);
+  assert.equal(failed.body.order.refund.status, 'failed');
+  const firstRefundId = failed.body.order.refund.id;
+
+  const retried = await first.call(`/api/manage/orders/${orderId}/refund/approve`, { cookie: adminCookie, body: {} });
+  assert.equal(retried.status, 200);
+  assert.equal(retried.body.order.refund.status, 'processing');
+  const secondRefundId = retried.body.order.refund.id;
+  assert.notEqual(secondRefundId, firstRefundId);
+
+  const synced = await second.call(`/api/manage/orders/${orderId}/refund/sync`, { cookie: adminCookie, body: {} });
+  assert.equal(synced.status, 200);
+  assert.equal(synced.body.order.status, 'refunded');
+  assert.equal(synced.body.order.refund.status, 'succeeded');
+  const patientFinal = await first.call(`/api/patient/orders/${orderId}`, { token: patientToken });
+  assert.equal(patientFinal.body.order.status, 'refunded');
+  assert.equal(patientFinal.body.order.payment, 'refunded');
+});

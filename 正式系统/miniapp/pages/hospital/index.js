@@ -1,74 +1,20 @@
 const {
-  groups, careLevels, inputValue, normalize, validate, focusFormField, pendingMessage, pendingSubmission, submitAppointment, openOrderResult
+  careLevels, inputValue, normalize, focusFormField, pendingMessage, pendingSubmission, submitAppointment, openOrderResult
 } = require('../../common/appointment');
 const { patientLayout, backToHome } = require('../../common/patient-chrome');
 const { environment } = require('../../common/config');
 const { get, authorizePatientForSubmission } = require('../../common/session');
 const { request } = require('../../common/api');
-const { priceText, displayQuote, signaturePoint, signatureLength, signatureCanvas, paintSignature } = require('../../common/hospital-agreement');
+const { priceText, displayQuote } = require('../../common/hospital-agreement');
 const { readDraft, updateDraft, clearDraft, selectOrderService } = require('../../common/patient-state');
 const { scrollPage } = require('../../common/page-scroll');
 const { pendingHospitalPayment, clearHospitalPayment, payHospital } = require('../../common/hospital-payment');
-
-const defaultDepartments = ['内科病区', '外科病区', '骨科病区', '神经内科病区'];
-const bedField = { name: 'bed', label: '床位号', placeholder: '请输入数字床位号', type: 'number', required: true };
-const genderField = { name: 'gender', label: '希望安排的护工性别', type: 'choice', options: ['男护工', '女护工'], required: true };
-const contactFields = groups[2].fields;
-const noteField = groups[3].fields[0];
-const patientFields = groups[0].fields.concat(contactFields);
-const displayOrder = ['department', 'bed', 'patient', 'selfCare', 'contact', 'phone', 'gender', 'tierId', 'startDate', 'prepaidDays', 'note'];
-const inputs = ['bed', 'patient', 'contact', 'phone', 'note'];
-const signatureCanvasId = 'hospital-signature';
-const maxPrepaidDays = 365;
-const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-const formTitle = '医院陪护信息填写';
-
-function todayInChina() {
-  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
-function calendarMonth(month, startDate) {
-  const today = todayInChina();
-  const [year, monthNumber] = month.split('-').map(Number);
-  const firstDay = new Date(Date.UTC(year, monthNumber - 1, 1));
-  const blanks = (firstDay.getUTCDay() + 6) % 7;
-  const dayCount = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const calendarDays = Array.from({ length: blanks + dayCount }, (_, index) => {
-    const number = index - blanks + 1;
-    const date = number > 0 ? month + '-' + String(number).padStart(2, '0') : '';
-    return { key: index, number, date, disabled: date < today, selected: date === startDate };
-  });
-  return { calendarMonth: month, calendarTitle: year + '年' + monthNumber + '月', calendarDays, canGoBackMonth: month > today.slice(0, 7) };
-}
-
-function prepaidTotal(tier, days) {
-  if (!tier) return '';
-  const unitsPerDay = tier.unit === '12小时' ? 2 : 1;
-  return priceText(tier.priceCents * unitsPerDay * days);
-}
-
-function scheduleErrors({ startDate, prepaidDays, submissionPending }) {
-  if (submissionPending) return {};
-  const errors = {};
-  if (!startDate || startDate < todayInChina()) errors.startDate = '请选择今天或之后的开始日期';
-  if (!Number.isInteger(prepaidDays) || prepaidDays < 1 || prepaidDays > maxPrepaidDays) {
-    errors.prepaidDays = '请输入 1 至 ' + maxPrepaidDays + ' 的整数天数';
-  }
-  return errors;
-}
-
-function infoErrors(values, allowedDepartments = defaultDepartments) {
-  const errors = validate(normalize(values));
-  delete errors.address;
-  if (!values.department) errors.department = '请选择病区或科室';
-  else if (!allowedDepartments.includes(values.department)) errors.department = '原病区或科室已停用，请重新选择';
-  if (!values.noBed && !/^[0-9]+$/.test(values.bed)) {
-    errors.bed = values.bed ? '床位号只能填写数字' : '请填写床位号';
-  }
-  if (!values.noBed && values.bed.length > 100) errors.bed = '请控制在 100 个字符以内。';
-  if (!genderField.options.includes(values.gender)) errors.gender = '请选择希望安排的护工性别';
-  return errors;
-}
+const {
+  defaultDepartments, bedField, genderField, noteField, patientFields,
+  displayOrder, inputs, maxPrepaidDays, weekdays, formTitle,
+  todayInChina, calendarMonth, prepaidTotal, scheduleErrors, infoErrors,
+} = require('../../common/hospital-form');
+const { hospitalSignatureMethods } = require('../../common/hospital-signature');
 
 Page({
   data: {
@@ -433,122 +379,9 @@ Page({
     if (!this.data.submissionPending) this.clearSignature();
     this.closeConsent();
   },
-  signingIdentity() {
-    return get('patient')?.identity || this.paymentIdentity || 'patient';
-  },
-  checkSignatureIdentity() {
-    if (!this.data.agreementSignature || this.data.signatureIdentity === this.signingIdentity()) return true;
-    if (this.data.submissionPending) {
-      this.setData({ quoteCurrent: false, paymentOpen: false, pricingError: '请切回提交时使用的患者身份查看结果。' });
-      return false;
-    }
-    this.clearSignature();
-    this.setData({ paymentOpen: false, errors: { consent: '登录身份已变更，请重新签名。' } });
-    return false;
-  },
-  clearSignature() {
-    const reset = { agreementSignature: null, signatureIdentity: '' };
-    updateDraft('hospital', reset);
-    this.setData(reset);
-  },
 
-  openSignature() {
-    if (!this.data.consentOpen || (!this.data.demoTransactions && !this.data.onlineOrdering) || this.data.submissionPending) return;
-    if (this.data.onlineOrdering && !get('patient')) return this.loginForSignature();
-    this.prepareSignature();
-  },
-  async loginForSignature() {
-    if (this.data.paymentBusy) return;
-    this.setData({ paymentBusy: true, paymentStage: 'authorizing' });
-    try {
-      const saved = await authorizePatientForSubmission();
-      if (!this.formVisible || !this.data.consentOpen) return;
-      if (pendingHospitalPayment(saved.identity)) {
-        this.setData({ onlinePending: true, consentOpen: false });
-        return;
-      }
-      this.prepareSignature();
-    } catch (error) {
-      if (this.formVisible) wx.showToast({ title: error.message || '微信登录失败，请重试。', icon: 'none' });
-    } finally {
-      if (!this.formDestroyed) this.setData({ paymentBusy: false, paymentStage: '' });
-    }
-  },
-  prepareSignature() {
-    const previous = this.data.agreementSignature;
-    this.signatureStrokes = previous ? previous.strokes.map(stroke => [...stroke]) : [];
-    this.strokePoints = this.signatureStrokes.reduce((sum, stroke) => sum + stroke.length, 0);
-    this.activeStroke = null;
-    this.signatureBounds = null;
-    this.setData({
-      signatureOpen: true, signatureError: '', hasSignatureDrawing: signatureLength(this.signatureStrokes) >= 24
-    }, () => this.measureSignature());
-  },
-  measureSignature() {
-    signatureCanvas('#hospital-signature', bounds => {
-      if (!this.data.signatureOpen || !bounds) return;
-      this.signatureBounds = bounds;
-      paintSignature(this, signatureCanvasId, bounds, this.signatureStrokes);
-    });
-  },
-  closeSignature() {
-    this.activeStroke = null;
-    this.setData({ signatureOpen: false });
-  },
-  resetSignature() {
-    this.signatureStrokes = [];
-    this.strokePoints = 0;
-    this.activeStroke = null;
-    paintSignature(this, signatureCanvasId, this.signatureBounds, []);
-    this.setData({ signatureError: '', hasSignatureDrawing: false });
-  },
-  startStroke(event) {
-    const point = signaturePoint(event.touches?.[0], this.signatureBounds);
-    if (!this.data.signatureOpen || !point || event.touches.length !== 1) return;
-    this.endStroke();
-    if (this.signatureStrokes.length >= 64 || this.strokePoints >= 2400) {
-      this.setData({ signatureError: '笔迹已达上限，可清空后重签。' });
-      return;
-    }
-    if (this.data.signatureError) this.setData({ signatureError: '' });
-    this.activeStroke = [point];
-    this.strokePoints += 1;
-  },
-  moveStroke(event) {
-    this.addStrokePoint(event.touches?.[0]);
-  },
-  addStrokePoint(touch) {
-    const stroke = this.activeStroke;
-    const point = signaturePoint(touch, this.signatureBounds);
-    if (!stroke || !point || this.strokePoints >= 2400) return;
-    const previous = stroke[stroke.length - 1];
-    if (point[0] === previous[0] && point[1] === previous[1]) return;
-    stroke.push(point);
-    this.strokePoints += 1;
-    paintSignature(this, signatureCanvasId, this.signatureBounds, [[previous, point]], { retain: true });
-    if (!this.data.hasSignatureDrawing && signatureLength([...this.signatureStrokes, stroke]) >= 24) {
-      this.setData({ hasSignatureDrawing: true });
-    }
-  },
-  endStroke(event) {
-    const stroke = this.activeStroke;
-    if (!stroke) return;
-    this.addStrokePoint(event?.changedTouches?.[0]);
-    if (stroke.length > 1) this.signatureStrokes.push(stroke);
-    else this.strokePoints -= 1;
-    this.activeStroke = null;
-  },
-  confirmSignature() {
-    if (!this.data.signatureOpen || (!this.data.demoTransactions && !this.data.onlineOrdering) || this.data.submissionPending) return;
-    this.endStroke();
-    if (!this.data.hasSignatureDrawing) {
-      this.setData({ signatureError: '请在画板内手写签名。' });
-      return;
-    }
-    const result = { agreementSignature: { strokes: this.signatureStrokes }, signatureIdentity: this.signingIdentity() };
-    updateDraft('hospital', result);
-    this.setData({ ...result, errors: {}, consentOpen: false, signatureOpen: false });
-  },
+  ...hospitalSignatureMethods,
+
   async pay() {
     if (this.data.paymentBusy || this.data.quoteBusy || !this.data.quoteCurrent || !this.data.quote) return;
     const errors = infoErrors(this.data.values, this.data.departments);

@@ -11,7 +11,8 @@
     "devtools:check": "node scripts/check-devtools.mjs",
     "mysql:backup": "node scripts/mysql-backup.mjs backup",
     "mysql:restore": "node scripts/mysql-backup.mjs restore",
-    "test": "node --test"
+    "test": "node --test",
+    "test:mysql": "node --test server/mysql-integration.test.mjs server/hospital-storage-mysql.test.mjs server/manager-access-mysql.test.mjs server/wechat-payment-storage.test.mjs server/mysql-backup.test.mjs"
   },
   "dependencies": {
     "mysql2": "3.26.1"
