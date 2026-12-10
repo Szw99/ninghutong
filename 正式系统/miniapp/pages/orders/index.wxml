@@ -39,8 +39,8 @@
             </block>
             <view class="patient-order-row"><text>{{item.type === 'hospital' ? '服务地点' : '服务地址'}}</text><text>{{item.location}}</text></view>
             <view class="patient-order-row"><text>被照护人</text><text>{{item.patient}}</text></view>
-            <view class="patient-order-row" wx:if="{{item.hospitalQuote.prepaidDays}}"><text>{{item.demo ? '测试预付' : '预付金额'}}</text><text>{{demoText.amount(item.amount)}}</text></view>
-            <view class="patient-order-row" wx:elif="{{item.payment === 'paid' && item.amount > 0}}"><text>{{item.demo ? '测试金额' : '实付金额'}}</text><text>{{demoText.amount(item.amount)}}</text></view>
+            <view class="patient-order-row" wx:if="{{item.hospitalQuote.prepaidDays}}"><text>预付金额</text><text>{{demoText.amount(item.amount)}}</text></view>
+            <view class="patient-order-row" wx:elif="{{item.payment === 'paid' && item.amount > 0}}"><text>{{item.demo ? '订单金额' : '实付金额'}}</text><text>{{demoText.amount(item.amount)}}</text></view>
           </view>
           <view class="patient-order-bottom">
             <button class="order-details-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openOrder">订单详情</button>

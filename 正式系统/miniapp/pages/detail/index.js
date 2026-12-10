@@ -229,7 +229,7 @@ Page({
     this.showOrder(order);
     this.setData({ refundOpen: false, refundReason: '' });
     this.notifyOrderChange(order);
-    wx.showToast({ title: '测试退款申请提交成功', icon: 'none' });
+    wx.showToast({ title: '退款申请已提交', icon: 'none' });
   },
 
   notifyOrderChange(order) {

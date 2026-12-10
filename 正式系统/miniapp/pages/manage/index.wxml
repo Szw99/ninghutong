@@ -24,7 +24,7 @@
   </view>
   <scroll-view class="page-viewport" wx:else style="height: {{viewportHeight || ('calc(100vh - ' + systemHeight + 'px)')}}" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}" lower-threshold="36" bindscrolltolower="onReachBottom" refresher-enabled="{{!filterOpen && !noticeOpen}}" refresher-background="#f7fbf7" refresher-triggered="{{listRefreshing}}" bindrefresherrefresh="onPullDownRefresh">
     <view class="admin-order-tabs" aria-label="订单分类">
-      <button wx:for="{{serviceTabs}}" wx:key="value" class="admin-order-tab {{service === item.value ? 'is-active' : ''}}" aria-selected="{{service === item.value}}" data-service="{{item.value}}" bindtap="changeService">{{item.label}}</button>
+      <button wx:for="{{serviceTabs}}" wx:key="value" class="admin-order-tab {{service === item.value ? 'is-active' : ''}}" hover-class="is-pressed" hover-start-time="0" hover-stay-time="90" aria-pressed="{{service === item.value}}" data-service="{{item.value}}" bindtap="changeService">{{item.label}}</button>
     </view>
     <view class="admin-content {{refreshFailed ? 'has-refresh-error' : ''}}">
       <view class="admin-filters">

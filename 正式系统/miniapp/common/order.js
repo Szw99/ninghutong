@@ -5,16 +5,16 @@ const statuses = {
   refunded: '已退款',
   submitted: '订单提交成功'
 };
-const testStatuses = { paid: '测试支付成功', refundRequested: '测试退款申请', refunded: '退款测试完成' };
+const unpaidOrderStatuses = { paid: '订单确认成功', refundRequested: '退款申请中', refunded: '退款流程已完成' };
 
 const orderFollowUp = {
   reserved: '护理公司将来电确认。',
   paid: '护理公司将来电安排护工。',
-  testPaid: '测试支付，未扣款。'
+  testPaid: '订单已确认，本次未扣款。'
 };
 
 function orderStatusLabel(status, demo = false) {
-  return (demo && testStatuses[status]) || statuses[status] || statuses.submitted;
+  return (demo && unpaidOrderStatuses[status]) || statuses[status] || statuses.submitted;
 }
 
 function withDisplay(order) {

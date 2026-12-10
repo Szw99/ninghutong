@@ -135,7 +135,7 @@ Page({
     return {
       accessBlocked: true, filterOpen: false, noticeOpen: false,
       accessMessage: unavailable
-        ? (error.code === 'NO_API' ? '当前调试包没有配置服务地址，请使用管理端联调包。' : error.message)
+        ? (error.code === 'NO_API' ? '暂时无法连接订单服务。' : error.message)
         : error.code === 'LOCAL_LOGIN_REQUIRED' ? loginHint : error.message || loginHint,
       accessAction: unavailable ? '' : this.data.local ? '登录管理端' : (denied ? '重新验证授权' : '微信登录')
     };

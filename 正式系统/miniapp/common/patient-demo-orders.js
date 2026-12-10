@@ -36,8 +36,8 @@ function displayPatientOrder(order) {
   return {
     ...withDisplay(order),
     patientLocation: orderLocation(order),
-    displayPayment: order.payment === 'paid' ? [order.demo ? '测试付款' : '已付款', amount].filter(Boolean).join(' · ')
-      : order.payment === 'refunded' ? (order.demo ? '退款测试完成' : '已退款') : '—'
+    displayPayment: order.payment === 'paid' ? [order.demo ? '未扣款' : '已付款', amount].filter(Boolean).join(' · ')
+      : order.payment === 'refunded' ? (order.demo ? '无款项退回' : '已退款') : '—'
   };
 }
 

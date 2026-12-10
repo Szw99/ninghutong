@@ -17,7 +17,7 @@
         <text>护理开始日期</text><text>{{demoText.date(order.hospitalQuote.startDate)}}</text><text>· 预付 {{order.hospitalQuote.prepaidDays}} 天</text>
       </view>
       <view wx:if="{{order.hospitalQuote.prepaidDays}}" class="result-reference-number">
-        <text>{{order.demo ? '测试预付金额' : '预付金额'}}</text><text>{{demoText.amount(order.amount)}}</text>
+        <text>预付金额</text><text>{{demoText.amount(order.amount)}}</text>
       </view>
       <view class="success-actions">
         <button class="button primary button-main" bindtap="viewOrder">查看订单</button>

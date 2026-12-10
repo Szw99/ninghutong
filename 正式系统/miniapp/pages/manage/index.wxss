@@ -59,38 +59,36 @@
 .manage-access .manage-login-button { width: 100%; margin-top: 16px; }
 .admin-order-tabs {
   display: flex;
-  border-bottom: 1px solid var(--admin-line);
-  background: var(--admin-paper);
+  gap: 4px;
+  padding: 2px;
+  margin: 3px 11px 0;
+  border-radius: 10px;
+  background: #e7ece7;
 }
 .admin-order-tab {
-  position: relative;
+  display: flex;
   flex: 1;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
-  min-height: 44px;
-  padding: 5px;
+  min-height: 40px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 0;
+  border-radius: 7px;
   background: transparent;
-  color: var(--admin-ink);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
+  color: var(--admin-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
 }
-.admin-order-tab.is-active { color: var(--admin-teal); background: transparent; }
-.admin-order-tab.is-active::after {
-  position: absolute;
-  top: auto;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 30px;
-  max-width: 70%;
-  height: 2px;
-  margin: auto;
-  border-radius: 3px 3px 0 0;
-  background: var(--admin-teal);
-  content: '';
+.admin-order-tab.is-active {
+  color: var(--admin-teal);
+  background: var(--admin-paper);
+  box-shadow: 0 1px 3px rgba(30, 54, 35, .12);
 }
+.admin-order-tab.is-pressed { background: #d6e3d7; }
+.admin-order-tabs + .admin-content { padding-top: 4px; }
 .admin-content { box-sizing: border-box; width: 100%; max-width: 540px; margin: 0 auto; padding: 10px 11px calc(18px + env(safe-area-inset-bottom, 0px)); }
 .admin-filters { display: flex; align-items: center; margin-bottom: 8px; }
 .admin-search, .admin-filter-trigger {

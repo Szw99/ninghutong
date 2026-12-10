@@ -168,7 +168,7 @@ test('患者首页和居家预约结果不展示热线号码，接口未提供�
 test('医院下单结果简短说明联系安排，联调付款注明未扣款', async () => {
   for (const [demo, description] of [
     [false, '护理公司将来电安排护工。'],
-    [true, '测试支付，未扣款。']
+    [true, '订单已确认，本次未扣款。']
   ]) {
     const result = usePage('result', simulatedWx({
       request: options => options.success({
@@ -249,7 +249,7 @@ test('医院陪护连接旧的联调服务时明确提示版本问题并保留�
   assert.equal(page.data.step, 1);
   assert.equal(page.data.prepaidDays, 3);
   assert.equal(page.data.values.patient, hospitalValues.patient);
-  assert.match(page.data.pricingError, /本机联调服务版本较旧/);
+  assert.match(page.data.pricingError, /暂时无法核算费用/);
   wx.request = respond;
   await page.next();
   assert.equal(page.data.step, 2);

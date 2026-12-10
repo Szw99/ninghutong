@@ -130,7 +130,7 @@ test('本机管理端自动登录失败时保留重试，连续点击不会重�
 test('真机调试包没有配置服务地址时，显示具体原因和空订单，隐藏不可用操作', async t => {
   const { page, requests } = await managePage(t, { loggedIn: false, platform: 'ios' });
   assert.equal(page.data.accessBlocked, true);
-  assert.match(page.data.accessMessage, /没有配置服务地址/);
+  assert.match(page.data.accessMessage, /暂时无法连接订单服务/);
   assert.equal(page.data.accessAction, '');
   assert.deepEqual(orderIds(page), []);
   await page.loginManager();

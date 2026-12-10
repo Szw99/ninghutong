@@ -20,7 +20,7 @@
       <view class="admin-card-time"><text class="admin-card-meta-label">{{order.type === 'hospital' ? '下单时间：' : '提交时间：'}}</text><text>{{demoText.date(order.timeText)}}</text></view>
     </view>
     <view class="admin-card-footer">
-      <view class="admin-card-amount" wx:if="{{order.type === 'hospital' && order.amount > 0}}"><text class="admin-card-currency-label">{{order.hospitalQuote.prepaidDays ? (order.demo ? '测试预付金额' : '预付金额') : (order.demo ? '测试金额' : '金额')}}</text><text class="admin-card-price">{{demoText.amount(order.amount)}}</text></view>
+      <view class="admin-card-amount" wx:if="{{order.type === 'hospital' && order.amount > 0}}"><text class="admin-card-currency-label">{{order.hospitalQuote.prepaidDays ? '预付金额' : '金额'}}</text><text class="admin-card-price">{{demoText.amount(order.amount)}}</text></view>
       <view class="admin-card-actions">
         <button class="admin-card-button" aria-label="订单详情 {{order.id}}" data-id="{{order.id}}" catchtap="openOrder" disabled="{{actionsBusy}}">订单详情</button>
         <button class="admin-card-call" wx:if="{{order.dialPhone}}" aria-label="拨打联系人{{order.contact}}的电话" data-id="{{order.id}}" catchtap="callContact" disabled="{{actionsBusy}}">

@@ -50,7 +50,7 @@ test('a local refund that timed out is reported as successful once the same reas
   assert.equal(page.data.order.status, 'refundRequested');
   assert.equal(page.data.refundOpen, false);
   assert.equal(page.data.refundBusy, false);
-  assert.deepEqual(notices, ['测试退款申请提交成功']);
+  assert.deepEqual(notices, ['退款申请已提交']);
 });
 
 test('a failed detail refresh preserves the visible order and provides a retry', async t => {

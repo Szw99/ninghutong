@@ -295,7 +295,7 @@ Page({
       if (result.quote?.tierId === tierId && result.quote.startDate === undefined
           && result.quote.prepaidDays === undefined) {
         throw new Error(this.data.local
-          ? '本机联调服务版本较旧，重启联调服务后再点下一步。'
+          ? '暂时无法核算费用，请稍后重试。'
           : '当前暂时无法获取预付报价，请稍后重试。');
       }
       if (result.quote?.revision !== catalog.revision || result.agreementVersion !== catalog.agreement.version) {
@@ -685,7 +685,7 @@ Page({
       }
       this.setData({
         submissionPending: pendingSubmission('hospital', this.paymentIdentity || identity),
-        paymentError: error.message || '模拟付款失败，请重试。'
+        paymentError: error.message || '订单确认失败，请重试。'
       });
     } finally {
       if (!this.formDestroyed) this.setData({ paymentBusy: false, paymentStage: '' });
