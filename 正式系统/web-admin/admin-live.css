@@ -82,6 +82,8 @@
 .admin-table th.admin-column-start-date { width: 94px; }
 .admin-table th.admin-column-prepaid-days { width: 69px; }
 .admin-table th.admin-column-prepaid-amount { width: 92px; }
+.admin-table .admin-column-time { padding-right: 7px; text-align: left; }
+.admin-table .admin-column-action { padding-right: 13px; text-align: right; }
 .admin-table :is(.admin-column-start-date, .admin-column-prepaid-days, .admin-column-prepaid-amount) { font-variant-numeric: tabular-nums; }
 .admin-prepaid-value { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 

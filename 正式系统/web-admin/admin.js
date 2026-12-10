@@ -328,8 +328,8 @@ function row(order) {
     <td class="admin-column-prepaid-days" role="cell"><span class="admin-card-field-label">预付天数</span>${prepaid ? escape(quote.prepaidDays) + ' 天' : '—'}</td>
     <td class="admin-column-prepaid-amount" role="cell"><span class="admin-card-field-label">${isTestOrder(order) ? '测试预付' : '预付金额'}</span><span class="admin-prepaid-value">${prepaid ? amountFormat.format(order.amount) : '—'}</span></td>
     <td class="admin-column-status" role="cell">${statusBadge(order)}</td>
-    <td class="admin-column-action" role="cell"><button type="button" class="admin-row-link" data-admin-action="detail" data-admin-id="${id}">查看详情${icon('chevron')}<span class="admin-sr-only"> ${id}</span></button></td>
     <td class="admin-column-time" role="cell"><time datetime="${escape(order.createdAt)}">${date(order.createdAt)}</time></td>
+    <td class="admin-column-action" role="cell"><button type="button" class="admin-row-link" data-admin-action="detail" data-admin-id="${id}">查看详情${icon('chevron')}<span class="admin-sr-only"> ${id}</span></button></td>
   </tr>`;
 }
 
@@ -385,8 +385,8 @@ function renderOrders(orders, page) {
           <th scope="col" role="columnheader" class="admin-column-prepaid-days">预付天数</th>
           <th scope="col" role="columnheader" class="admin-column-prepaid-amount">${testTransactions ? '测试预付' : '预付金额'}</th>
           <th scope="col" role="columnheader" class="admin-column-status">订单状态</th>
-          <th scope="col" role="columnheader" class="admin-column-action">操作</th>
           <th scope="col" role="columnheader" class="admin-column-time" aria-sort="descending">提交时间 <span aria-hidden="true">↓</span></th>
+          <th scope="col" role="columnheader" class="admin-column-action">操作</th>
         </tr>
       </thead>
       <tbody role="rowgroup">${orders.map(row).join('')}</tbody>
