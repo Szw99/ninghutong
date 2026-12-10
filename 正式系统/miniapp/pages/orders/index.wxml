@@ -69,7 +69,7 @@
           </view>
           <view class="patient-order-bottom">
             <button class="order-details-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openOrder">订单详情</button>
-            <button wx:if="{{demoTransactions && item.type === 'hospital' && item.status === 'paid' && item.payment === 'paid'}}" class="order-details-action order-refund-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openRefund">申请退款</button>
+            <button wx:if="{{(demoTransactions || hospitalBooking) && item.type === 'hospital' && item.status === 'paid' && item.payment === 'paid'}}" class="order-details-action order-refund-action" disabled="{{filterPending}}" data-id="{{item.id}}" catchtap="openRefund">申请退款</button>
           </view>
         </view>
       </view>

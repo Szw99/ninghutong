@@ -3,11 +3,15 @@ import { RequestError } from './validation.mjs';
 
 const apiOrigin = 'https://api.mch.weixin.qq.com';
 const paymentPath = '/v3/pay/transactions';
+const refundPath = '/v3/refund/domestic/refunds';
 const signatureType = 'WECHATPAY2-SHA256-RSA2048';
 const maxSignatureAge = 300;
 const orderPattern = /^[A-Za-z0-9_|*-]{6,32}$/;
+const refundIdPattern = /^[A-Za-z0-9_|*-]{6,64}$/;
 const openidPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const notPaidStates = new Set(['REFUND', 'NOTPAY', 'CLOSED', 'REVOKED', 'USERPAYING', 'PAYERROR']);
+const refundStates = new Set(['SUCCESS', 'PROCESSING', 'CLOSED', 'ABNORMAL']);
+const refundNoticeEvents = new Set(['REFUND.SUCCESS', 'REFUND.ABNORMAL', 'REFUND.CLOSED']);
 const closeableErrorCodes = new Set(['ORDER_NOT_EXIST', 'ORDER_CLOSED']);
 
 function formatChinaRfc3339(timestampMs) {
@@ -62,10 +66,32 @@ function parseJson(bytes, error) {
   }
 }
 
-function decodeNotice(notification, key) {
+function normalizeRefund(data, { merchantId }, error, { refundId, orderId } = {}) {
+  const status = data?.status || data?.refund_status;
+  if (typeof data?.out_refund_no !== 'string' || !refundIdPattern.test(data.out_refund_no)
+      || (refundId && data.out_refund_no !== refundId)
+      || typeof data?.out_trade_no !== 'string' || !orderPattern.test(data.out_trade_no)
+      || (orderId && data.out_trade_no !== orderId)
+      || (data.mchid && data.mchid !== merchantId)
+      || typeof data?.refund_id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(data.refund_id)
+      || !refundStates.has(status)
+      || !Number.isSafeInteger(data?.amount?.refund) || data.amount.refund <= 0
+      || (data.amount.currency && data.amount.currency !== 'CNY')) {
+    throw error();
+  }
+  return {
+    orderId: data.out_trade_no,
+    refundId: data.out_refund_no,
+    wechatRefundId: data.refund_id,
+    status,
+    refundCents: data.amount.refund,
+  };
+}
+
+function decodeResource(notification, key, { events, originalType }) {
   const { resource } = notification || {};
-  if (notification?.event_type !== 'TRANSACTION.SUCCESS' || notification.resource_type !== 'encrypt-resource'
-      || resource?.original_type !== 'transaction' || resource.algorithm !== 'AEAD_AES_256_GCM'
+  if (!events.has(notification?.event_type) || notification.resource_type !== 'encrypt-resource'
+      || resource?.original_type !== originalType || resource.algorithm !== 'AEAD_AES_256_GCM'
       || typeof resource.nonce !== 'string' || Buffer.byteLength(resource.nonce) !== 12
       || (resource.associated_data !== undefined && typeof resource.associated_data !== 'string')
       || typeof resource.ciphertext !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(resource.ciphertext)) throw invalidNotification();
@@ -81,6 +107,14 @@ function decodeNotice(notification, key) {
     throw invalidNotification();
   }
   return parseJson(plaintext, invalidNotification);
+}
+
+function decodeNotice(notification, key) {
+  return decodeResource(notification, key, { events: new Set(['TRANSACTION.SUCCESS']), originalType: 'transaction' });
+}
+
+function decodeRefundNotice(notification, key) {
+  return decodeResource(notification, key, { events: refundNoticeEvents, originalType: 'refund' });
 }
 
 function paymentKeys(config) {
@@ -100,7 +134,14 @@ function paymentKeys(config) {
     if ([privateKey, publicKey].some(key => key.asymmetricKeyType !== 'rsa' || key.asymmetricKeyDetails.modulusLength !== 2048)) {
       throw new Error('not RSA-2048');
     }
-    return { privateKey, publicKey, apiV3Key: Buffer.from(config.apiV3Key), notifyUrl: notifyUrl.href };
+    const refundNotifyUrl = config.refundNotifyUrl
+      ? URL.parse(config.refundNotifyUrl)
+      : new URL('/api/wechat/refund/notify', notifyUrl.origin);
+    if (!refundNotifyUrl || refundNotifyUrl.protocol !== 'https:' || refundNotifyUrl.username || refundNotifyUrl.password
+        || refundNotifyUrl.search || refundNotifyUrl.hash || refundNotifyUrl.port || refundNotifyUrl.href.length > 255) {
+      throw new Error('微信退款回调地址无效');
+    }
+    return { privateKey, publicKey, apiV3Key: Buffer.from(config.apiV3Key), notifyUrl: notifyUrl.href, refundNotifyUrl: refundNotifyUrl.href };
   } catch {
     throw new Error('微信支付 RSA 密钥无法读取，请核对商户私钥和微信支付公钥。');
   }
@@ -109,7 +150,7 @@ function paymentKeys(config) {
 export function createWechatPay(config, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
   if (config == null) return null;
   const { appId, merchantId, merchantSerial, platformPublicKeyId } = config;
-  const { privateKey, publicKey, apiV3Key, notifyUrl } = paymentKeys(config);
+  const { privateKey, publicKey, apiV3Key, notifyUrl, refundNotifyUrl } = paymentKeys(config);
   const timestamp = () => Math.floor(now() / 1000).toString();
   const nonce = () => randomBytes(16).toString('hex');
   const signed = parts => sign('RSA-SHA256', signatureMessage(parts), privateKey).toString('base64');
@@ -213,6 +254,31 @@ export function createWechatPay(config, { fetchImpl = globalThis.fetch, now = Da
       };
     },
 
+    async createRefund({ orderId, refundId, totalCents, refundCents, reason = '医院陪护退款' }) {
+      validateOrderId(orderId);
+      if (typeof refundId !== 'string' || !refundIdPattern.test(refundId)
+          || !Number.isSafeInteger(totalCents) || totalCents <= 0
+          || !Number.isSafeInteger(refundCents) || refundCents <= 0 || refundCents > totalCents) {
+        throw new RequestError(422, 'WECHAT_REFUND_INVALID', '退款单号或金额无效。');
+      }
+      const data = await request('POST', refundPath, {
+        out_trade_no: orderId,
+        out_refund_no: refundId,
+        reason: String(reason).slice(0, 80),
+        notify_url: refundNotifyUrl,
+        amount: { refund: refundCents, total: totalCents, currency: 'CNY' },
+      });
+      return normalizeRefund(data, config, invalidResponse, { refundId, orderId });
+    },
+
+    async queryRefund(refundId) {
+      if (typeof refundId !== 'string' || !refundIdPattern.test(refundId)) {
+        throw new RequestError(422, 'WECHAT_REFUND_INVALID', '退款单号无效。');
+      }
+      const data = await request('GET', refundPath + '/' + encodeURIComponent(refundId));
+      return data === null ? null : normalizeRefund(data, config, invalidResponse, { refundId });
+    },
+
     readNotification(rawBody, headers) {
       if (!Buffer.isBuffer(rawBody) && typeof rawBody !== 'string') throw invalidNotification();
       const bytes = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody);
@@ -221,6 +287,14 @@ export function createWechatPay(config, { fetchImpl = globalThis.fetch, now = Da
       const trade = normalizeTrade(data, config, invalidNotification);
       if (!trade.paid) throw invalidNotification();
       return trade;
+    },
+
+    readRefundNotification(rawBody, headers) {
+      if (!Buffer.isBuffer(rawBody) && typeof rawBody !== 'string') throw invalidNotification();
+      const bytes = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody);
+      verifyMessage(bytes, headers, invalidNotification);
+      const data = decodeRefundNotice(parseJson(bytes, invalidNotification), apiV3Key);
+      return normalizeRefund(data, config, invalidNotification);
     }
   };
 }

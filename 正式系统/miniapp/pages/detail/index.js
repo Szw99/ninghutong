@@ -1,4 +1,5 @@
 const { authenticated, get, openIdentity } = require('../../common/session');
+const { getConfig } = require('../../common/api');
 const { withDisplay } = require('../../common/order');
 const { callManagerContact } = require('../../common/manage-contact');
 const { managerNavigationLayout, goBack } = require('../../common/demo-navigation');
@@ -12,7 +13,10 @@ Page({
     busy: true, failed: '', refreshing: false, blockingRefresh: false, refreshFailed: '', order: null, managed: false, needsIdentity: false, headerInset: 0,
     viewportHeight: '', windowHeight: '100vh', headerTitleShift: 0, dialogTop: 0,
     canApplyRefund: false, canReorder: false, refundOpen: false, refundReason: '', refundError: '', refundBusy: false, refundFocus: false, refundActive: false,
-    refundNeedsIdentity: false, agreementOpen: false, agreementBusy: false, agreementError: '', agreementEvidence: null
+    refundNeedsIdentity: false,
+    manageRefundEnabled: false, manageRefundStatusText: '', canReviewRefund: false, canSyncRefund: false,
+    reviewBusy: false, reviewError: '', rejectOpen: false, rejectReason: '', rejectError: '', rejectFocus: false,
+    agreementOpen: false, agreementBusy: false, agreementError: '', agreementEvidence: null
   },
 
   onLoad(options) {
@@ -22,6 +26,17 @@ Page({
     this.openRefundOnLoad = this.role === 'patient' && options.refund === '1';
     this.setData({ managed: this.role === 'manager' });
     this.onResize();
+    this.refreshFeatures();
+  },
+
+  refreshFeatures() {
+    if (this.featuresPromise) return this.featuresPromise;
+    this.featuresPromise = getConfig().then(config => {
+      if (this.unloaded || !config?.features) return;
+      this.serviceFeatures = config.features;
+      if (this.rawOrder) this.showOrder(this.rawOrder);
+    }).catch(() => {});
+    return this.featuresPromise;
   },
 
   onResize() {
@@ -70,6 +85,7 @@ Page({
       }
       this.demoTransactions = demoTransactions;
       this.loadedIdentity = saved ? saved.token : null;
+      this.rawOrder = order;
       this.showOrder(order);
       if (this.openRefundOnLoad) this.openRefund();
       this.openRefundOnLoad = false;
@@ -93,22 +109,44 @@ Page({
   },
 
   showOrder(order) {
-    const canApplyRefund = !!this.demoTransactions && canRequestRefund(order);
+    const features = this.serviceFeatures || {};
+    const formalRefund = Boolean(features.refundEnabled || features.hospitalBooking);
+    const refundAvailable = !!this.demoTransactions || formalRefund;
+    const canApplyRefund = !this.data.managed && refundAvailable && canRequestRefund(order);
+    const refundStatus = order.refund?.status || (order.status === 'refunded' ? 'succeeded' : order.status === 'refundRequested' ? 'pending' : '');
+    const refundStatusNames = {
+      pending: '待审核',
+      processing: '原路退回中',
+      failed: '退款失败',
+      succeeded: '已退款',
+      rejected: '已驳回'
+    };
+    const manageRefundEnabled = this.data.managed && refundAvailable;
+    const canReviewRefund = manageRefundEnabled && order.type === 'hospital' && order.status === 'refundRequested'
+      && (refundStatus === 'pending' || refundStatus === 'failed');
+    const canSyncRefund = manageRefundEnabled && order.type === 'hospital' && order.status === 'refundRequested'
+      && refundStatus === 'processing';
     this.setData({
       order: {
         ...(this.data.managed ? withDisplay(order) : displayPatientOrder(order)),
         quoteDisplay: displayQuote(order.hospitalQuote)
       },
       canApplyRefund,
-      canReorder: !!this.demoTransactions && order.type === 'hospital' && order.status === 'refunded',
+      canReorder: !this.data.managed && refundAvailable && order.type === 'hospital' && order.status === 'refunded',
       refundOpen: canApplyRefund && this.data.refundOpen,
+      manageRefundEnabled,
+      manageRefundStatusText: refundStatusNames[refundStatus] || '',
+      canReviewRefund,
+      canSyncRefund,
+      rejectOpen: canReviewRefund && this.data.rejectOpen,
       failed: '', refreshFailed: ''
     });
   },
 
   backToHome() {
-    if (this.data.refundBusy) return;
+    if (this.data.refundBusy || this.data.reviewBusy) return;
     if (this.data.agreementOpen) this.closeAgreementEvidence();
+    else if (this.data.rejectOpen) this.closeReject();
     else if (this.data.refundOpen) this.closeRefund();
     else if (this.returnToOrders) wx.reLaunch({ url: '/pages/orders/index' });
     else goBack();
@@ -183,7 +221,9 @@ Page({
   onRefundBlur() { this.setData({ refundActive: false, refundFocus: false }); },
 
   async submitRefund() {
-    if (!environment().local || !this.data.canApplyRefund || !this.data.refundOpen || this.data.refundBusy) return;
+    const localDemo = environment().local && !!this.demoTransactions;
+    const formalRefund = Boolean(this.serviceFeatures?.refundEnabled || this.serviceFeatures?.hospitalBooking);
+    if ((!localDemo && !formalRefund) || !this.data.canApplyRefund || !this.data.refundOpen || this.data.refundBusy) return;
     const reason = this.data.refundReason.trim();
     if (!reason) {
       this.setData({ refundError: '请填写退款原因', refundFocus: true });
@@ -194,8 +234,11 @@ Page({
       return;
     }
     this.setData({ refundBusy: true, refundError: '', refundNeedsIdentity: false, refundFocus: false });
+    const endpoint = localDemo
+      ? '/demo/patient/orders/' + encodeURIComponent(this.id) + '/refund'
+      : '/patient/orders/' + encodeURIComponent(this.id) + '/refund';
     try {
-      const { order } = await authenticated('patient', '/demo/patient/orders/' + encodeURIComponent(this.id) + '/refund', {
+      const { order } = await authenticated('patient', endpoint, {
         method: 'POST', data: { reason }
       });
       this.finishRefund(order);
@@ -239,5 +282,77 @@ Page({
 
   reorder() {
     if (this.data.canReorder) openPatientPage(this, { url: '/pages/hospital/index?fresh=1' });
+  },
+
+  openReject() {
+    if (!this.data.canReviewRefund || this.data.reviewBusy) return;
+    this.setData({ rejectOpen: true, rejectReason: '', rejectError: '', rejectFocus: true });
+  },
+
+  closeReject() {
+    if (!this.data.reviewBusy) this.setData({ rejectOpen: false, rejectFocus: false });
+  },
+
+  onRejectInput(event) {
+    this.setData({ rejectReason: Array.from(event.detail.value).slice(0, 200).join(''), rejectError: '' });
+  },
+
+  async approveRefund() {
+    if (!this.data.canReviewRefund || this.data.reviewBusy) return;
+    this.setData({ reviewBusy: true, reviewError: '' });
+    try {
+      const { order } = await authenticated('manager', '/manage/orders/' + encodeURIComponent(this.id) + '/refund/approve', {
+        method: 'POST', data: {}
+      });
+      this.rawOrder = order;
+      this.showOrder(order);
+      wx.showToast({
+        title: order.status === 'refunded' ? '已退款' : order.refund?.status === 'failed' ? '退款失败，可重试' : '退款处理中',
+        icon: 'none'
+      });
+    } catch (error) {
+      this.setData({ reviewError: error.message || '退款审批失败，请重试。' });
+    } finally {
+      this.setData({ reviewBusy: false });
+    }
+  },
+
+  async syncRefund() {
+    if (!this.data.canSyncRefund || this.data.reviewBusy) return;
+    this.setData({ reviewBusy: true, reviewError: '' });
+    try {
+      const { order } = await authenticated('manager', '/manage/orders/' + encodeURIComponent(this.id) + '/refund/sync', {
+        method: 'POST', data: {}
+      });
+      this.rawOrder = order;
+      this.showOrder(order);
+    } catch (error) {
+      this.setData({ reviewError: error.message || '刷新退款进度失败，请重试。' });
+    } finally {
+      this.setData({ reviewBusy: false });
+    }
+  },
+
+  async submitReject() {
+    if (!this.data.canReviewRefund || !this.data.rejectOpen || this.data.reviewBusy) return;
+    const rejectReason = this.data.rejectReason.trim();
+    if (!rejectReason) {
+      this.setData({ rejectError: '请填写驳回原因', rejectFocus: true });
+      return;
+    }
+    this.setData({ reviewBusy: true, rejectError: '', reviewError: '', rejectFocus: false });
+    try {
+      const { order } = await authenticated('manager', '/manage/orders/' + encodeURIComponent(this.id) + '/refund/reject', {
+        method: 'POST', data: { rejectReason }
+      });
+      this.rawOrder = order;
+      this.showOrder(order);
+      this.setData({ rejectOpen: false, rejectReason: '' });
+      wx.showToast({ title: '已驳回退款申请', icon: 'none' });
+    } catch (error) {
+      this.setData({ rejectError: error.fields?.rejectReason || error.message || '驳回失败，请重试。' });
+    } finally {
+      this.setData({ reviewBusy: false });
+    }
   }
 });

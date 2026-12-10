@@ -17,6 +17,7 @@ import { RequestError } from './validation.mjs';
 import {
   applySystemSettingsUpdate, editableSystemSettings, initialSystemDepartments, systemSettingsRecord, systemSettingsRowValues,
 } from './system-settings.mjs';
+import { cleanFailureMessage, refundNumber, refundRecord } from './order-refunds.mjs';
 
 export const pageSize = 6;
 export const sessionSeconds = 8 * 60 * 60;
@@ -140,6 +141,22 @@ function migrate(db, mode) {
         closed_at TEXT NOT NULL,
         reason TEXT NOT NULL
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS order_refunds (
+        refund_id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        owner_key TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        status TEXT NOT NULL CHECK (status IN ('pending', 'rejected', 'processing', 'succeeded', 'failed')),
+        reject_reason TEXT NOT NULL DEFAULT '',
+        reviewed_by TEXT NOT NULL DEFAULT '',
+        reviewed_at TEXT NOT NULL DEFAULT '',
+        wechat_refund_id TEXT,
+        failure_message TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS order_refunds_order_recent ON order_refunds(order_id, created_at DESC);
       CREATE TABLE IF NOT EXISTS order_notice_outbox (
         id INTEGER PRIMARY KEY,
         order_id TEXT NOT NULL,
@@ -225,7 +242,7 @@ export function orderSummary(row, role, mode) {
   return summary;
 }
 
-export function orderDetail(row, role, mode) {
+export function orderDetail(row, role, mode, refund = null) {
   return {
     ...orderSummary(row, role, mode),
     dialPhone: row.dial_phone,
@@ -243,6 +260,7 @@ export function orderDetail(row, role, mode) {
       consent: Boolean(row.consent),
       refundReason: row.refund_reason,
       ...(row.hospital_quote_json == null ? {} : { agreementSigned: true }),
+      ...(refund ? { refund } : {}),
     }),
   };
 }
@@ -402,6 +420,23 @@ export function openStore(dbPath, mode) {
   const insertPaymentClosure = db.prepare(`INSERT INTO hospital_payment_closures (order_id, closed_at, reason)
     SELECT order_id, ?, ? FROM hospital_payments WHERE order_id = ? AND transaction_id IS NULL
     ON CONFLICT (order_id) DO NOTHING`);
+  const latestRefundByOrder = db.prepare('SELECT * FROM order_refunds WHERE order_id = ? ORDER BY created_at DESC, refund_id DESC LIMIT 1');
+  const refundById = db.prepare('SELECT * FROM order_refunds WHERE refund_id = ?');
+  const insertRefund = db.prepare(`INSERT INTO order_refunds
+    (refund_id, order_id, owner_key, reason, amount_cents, status, reject_reason, reviewed_by, reviewed_at, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const updateRefundReject = db.prepare(`UPDATE order_refunds
+    SET status = 'rejected', reject_reason = ?, failure_message = '', reviewed_by = ?, reviewed_at = ?, updated_at = ?
+    WHERE refund_id = ?`);
+  const updateRefundBegin = db.prepare(`UPDATE order_refunds
+    SET status = 'processing', failure_message = '', reviewed_by = ?, reviewed_at = ?, updated_at = ?
+    WHERE refund_id = ?`);
+  const updateRefundResult = db.prepare(`UPDATE order_refunds
+    SET status = ?, wechat_refund_id = ?, failure_message = ?, updated_at = ?
+    WHERE refund_id = ?`);
+  const setOrderRefundRequested = db.prepare(`UPDATE orders SET status = 'refundRequested', refund_reason = ? WHERE order_id = ?`);
+  const resetOrderPaid = db.prepare(`UPDATE orders SET status = 'paid', refund_reason = '' WHERE order_id = ?`);
+  const setOrderRefunded = db.prepare(`UPDATE orders SET status = 'refunded', payment = 'refunded' WHERE order_id = ?`);
   const paymentByTransaction = db.prepare('SELECT order_id FROM hospital_payments WHERE transaction_id = ?');
   const insertPayment = db.prepare(`INSERT INTO hospital_payments
     (order_id, owner_key, request_key, request_hash, signed_at, openid, total_cents, snapshot_json)
@@ -634,14 +669,112 @@ export function openStore(dbPath, mode) {
         return { order: orderDetail({ ...added, hospital_quote_json: quote }, 'patient', mode), created: true };
       });
     },
+    applyForRefund(id, ownerKey, reason) {
+      return transaction(() => {
+        const row = ownedOrderWithQuote.get(id, ownerKey);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+        }
+        const latest = latestRefundByOrder.get(id);
+        if (row.status === 'refundRequested') {
+          if (row.refund_reason === reason && (!latest || ['pending', 'processing', 'failed'].includes(latest.status))) {
+            return orderDetail(row, 'patient', mode, refundRecord(latest));
+          }
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单已有进行中的退款申请');
+        }
+        if (row.status !== 'paid' || !Number(row.amount)) {
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+        }
+        const now = new Date();
+        const iso = now.toISOString();
+        insertRefund.run(refundNumber(now), id, ownerKey, reason, Number(row.amount), 'pending', '', '', '', iso, iso);
+        setOrderRefundRequested.run(reason, id);
+        return orderDetail(orderByIdWithQuote.get(id), 'patient', mode, refundRecord(latestRefundByOrder.get(id)));
+      });
+    },
     applyForDemoRefund(id, ownerKey, reason) {
       if (!requestDemoRefund) throw new Error('当前环境不能写入演示退款申请');
-      requestDemoRefund.run(reason, id, ownerKey);
-      const order = ownedOrderWithQuote.get(id, ownerKey);
-      if (!order) return null;
-      if (order.type === 'hospital' && order.status === 'refundRequested' && order.payment === 'paid'
-        && order.refund_reason === reason) return orderDetail(order, 'patient', mode);
-      throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+      return this.applyForRefund(id, ownerKey, reason);
+    },
+    rejectRefund(id, rejectReason, reviewedBy) {
+      return transaction(() => {
+        const row = orderByIdWithQuote.get(id);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.status !== 'refundRequested' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单当前不在待审核退款状态');
+        }
+        const latest = latestRefundByOrder.get(id);
+        const now = new Date().toISOString();
+        if (!latest) {
+          insertRefund.run(refundNumber(), id, row.owner_key, row.refund_reason || '退款申请', Number(row.amount),
+            'rejected', rejectReason, reviewedBy, now, now, now);
+        } else if (['pending', 'failed'].includes(latest.status)) {
+          updateRefundReject.run(rejectReason, reviewedBy, now, now, latest.refund_id);
+        } else {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '当前退款已在处理中或已完成，无法驳回');
+        }
+        resetOrderPaid.run(id);
+        return orderDetail(orderByIdWithQuote.get(id), 'admin', mode, refundRecord(latestRefundByOrder.get(id)));
+      });
+    },
+    beginRefundExecution(id, reviewedBy) {
+      return transaction(() => {
+        const row = orderByIdWithQuote.get(id);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.status !== 'refundRequested' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单当前不在待审核退款状态');
+        }
+        const latest = latestRefundByOrder.get(id);
+        const now = new Date();
+        const iso = now.toISOString();
+        let refundId;
+        let reason = row.refund_reason || '医院陪护退款';
+        const amountCents = Number(row.amount);
+        if (!latest) {
+          refundId = refundNumber(now);
+          insertRefund.run(refundId, id, row.owner_key, reason, amountCents, 'processing', '', reviewedBy, iso, iso, iso);
+        } else if (latest.status === 'pending') {
+          refundId = latest.refund_id;
+          reason = latest.reason;
+          updateRefundBegin.run(reviewedBy, iso, iso, refundId);
+        } else if (latest.status === 'failed') {
+          refundId = refundNumber(now);
+          reason = latest.reason;
+          insertRefund.run(refundId, id, row.owner_key, reason, amountCents, 'processing', '', reviewedBy, iso, iso, iso);
+        } else {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单退款正在处理中或已完成');
+        }
+        return { refund: refundRecord(refundById.get(refundId)), orderId: id, totalCents: amountCents, refundCents: amountCents, reason };
+      });
+    },
+    finishRefundExecution(refundId, { status, wechatRefundId = null, failureMessage = '' }) {
+      return transaction(() => {
+        const refundRow = refundById.get(refundId);
+        if (!refundRow) return null;
+        const orderRow = orderByIdWithQuote.get(refundRow.order_id);
+        if (!orderRow) return null;
+        if (refundRow.status === 'succeeded') {
+          return orderDetail(orderRow, 'admin', mode, refundRecord(refundRow));
+        }
+        const now = new Date().toISOString();
+        const nextWechatId = wechatRefundId || refundRow.wechat_refund_id;
+        if (status === 'succeeded') {
+          updateRefundResult.run('succeeded', nextWechatId, '', now, refundId);
+          setOrderRefunded.run(refundRow.order_id);
+        } else if (status === 'processing') {
+          updateRefundResult.run('processing', nextWechatId, '', now, refundId);
+        } else {
+          updateRefundResult.run('failed', nextWechatId, cleanFailureMessage(failureMessage), now, refundId);
+        }
+        return orderDetail(orderByIdWithQuote.get(refundRow.order_id), 'admin', mode, refundRecord(refundById.get(refundId)));
+      });
+    },
+    getOrderRefund(orderId) {
+      return refundRecord(latestRefundByOrder.get(orderId));
+    },
+    getRefundById(refundId) {
+      return refundRecord(refundById.get(refundId));
     },
     searchOrders({ role, ...filters }) {
       const { countSql, countParams, anchorSql, anchorParams, pageQuery } = orderQueries(filters);
@@ -652,7 +785,9 @@ export function openStore(dbPath, mode) {
     },
     getOrder(id, ownerKey, role) {
       const row = ownerKey ? ownedOrderWithQuote.get(id, ownerKey) : orderByIdWithQuote.get(id);
-      return row ? orderDetail(row, role, mode) : null;
+      if (!row) return null;
+      const refund = row.type === 'hospital' ? refundRecord(latestRefundByOrder.get(row.order_id)) : null;
+      return orderDetail(row, role, mode, refund);
     },
     getOrderByRequest(ownerKey, requestKey) {
       const row = requestOrderWithQuote.get(ownerKey, requestKey);

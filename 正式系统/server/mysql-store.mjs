@@ -13,6 +13,7 @@ import { RequestError } from './validation.mjs';
 import {
   applySystemSettingsUpdate, editableSystemSettings, systemSettingsRecord, systemSettingsRowValues,
 } from './system-settings.mjs';
+import { cleanFailureMessage, refundNumber, refundRecord } from './order-refunds.mjs';
 import {
   createWechatPaymentQuote, noticeLeaseMs, noticeRecord, noticeResultValues, paidHospitalValues, paymentLifecycle,
   paymentProofMismatch, paymentRecord, pendingPaymentSummary, requireClosureReason, requirePaymentCheckout,
@@ -42,6 +43,7 @@ const paymentByIdSql = 'SELECT * FROM hospital_payments WHERE order_id = ?';
 const paymentStateSelectSql = `SELECT p.*, c.closed_at, c.reason AS close_reason
   FROM hospital_payments AS p
   LEFT JOIN hospital_payment_closures AS c ON c.order_id = p.order_id`;
+const latestRefundByOrderSql = 'SELECT * FROM order_refunds WHERE order_id = ? ORDER BY created_at DESC, refund_id DESC LIMIT 1';
 const expiredSessionCleanupInterval = 60_000;
 const expiredSessionCleanupLimit = 500;
 const orderDeadlockRetries = 2;
@@ -426,18 +428,142 @@ export async function openMysqlStore({
         return { order: orderDetail(await readOrder(), 'patient', mode), created: true };
       }, { readCommitted: true }));
     },
+    async applyForRefund(id, ownerKey, reason) {
+      return transaction(async connection => {
+        const row = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? AND orders.owner_key = ? FOR UPDATE', [id, ownerKey], connection);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+        }
+        const latest = await one(latestRefundByOrderSql + ' FOR UPDATE', [id], connection);
+        if (row.status === 'refundRequested') {
+          if (row.refund_reason === reason && (!latest || ['pending', 'processing', 'failed'].includes(latest.status))) {
+            return orderDetail(row, 'patient', mode, refundRecord(latest));
+          }
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单已有进行中的退款申请');
+        }
+        if (row.status !== 'paid' || !Number(row.amount)) {
+          throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+        }
+        const now = new Date();
+        const iso = now.toISOString();
+        const refundId = refundNumber(now);
+        await connection.execute(`INSERT INTO order_refunds
+          (refund_id, order_id, owner_key, reason, amount_cents, status, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+        [refundId, id, ownerKey, reason, Number(row.amount), iso, iso]);
+        await connection.execute(`UPDATE orders SET status = 'refundRequested', refund_reason = ? WHERE order_id = ?`, [reason, id]);
+        const updated = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ?', [id], connection);
+        const createdRefund = await one(latestRefundByOrderSql, [id], connection);
+        return orderDetail(updated, 'patient', mode, refundRecord(createdRefund));
+      });
+    },
     async applyForDemoRefund(id, ownerKey, reason) {
       if (mode !== 'demo') throw new Error('当前环境不能写入演示退款申请');
-      await pool.execute(`
-        UPDATE orders SET status = 'refundRequested', refund_reason = ?
-        WHERE order_id = ? AND owner_key = ? AND type = 'hospital' AND status = 'paid' AND payment = 'paid'
-          AND refund_reason = ''
-      `, [reason, id, ownerKey]);
-      const row = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? AND orders.owner_key = ?', [id, ownerKey]);
-      if (!row) return null;
-      if (row.type === 'hospital' && row.status === 'refundRequested' && row.payment === 'paid'
-        && row.refund_reason === reason) return orderDetail(row, 'patient', mode);
-      throw new RequestError(409, 'REFUND_UNAVAILABLE', '该订单当前无法申请退款');
+      return this.applyForRefund(id, ownerKey, reason);
+    },
+    async rejectRefund(id, rejectReason, reviewedBy) {
+      return transaction(async connection => {
+        const row = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? FOR UPDATE', [id], connection);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.status !== 'refundRequested' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单当前不在待审核退款状态');
+        }
+        let latest = await one(latestRefundByOrderSql + ' FOR UPDATE', [id], connection);
+        const now = new Date().toISOString();
+        if (!latest) {
+          const refundId = refundNumber();
+          await connection.execute(`INSERT INTO order_refunds
+            (refund_id, order_id, owner_key, reason, amount_cents, status, reject_reason, reviewed_by, reviewed_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'rejected', ?, ?, ?, ?, ?)`,
+          [refundId, id, row.owner_key, row.refund_reason || '退款申请', Number(row.amount), rejectReason, reviewedBy, now, now, now]);
+        } else if (['pending', 'failed'].includes(latest.status)) {
+          await connection.execute(`UPDATE order_refunds
+            SET status = 'rejected', reject_reason = ?, failure_message = '', reviewed_by = ?, reviewed_at = ?, updated_at = ?
+            WHERE refund_id = ?`, [rejectReason, reviewedBy, now, now, latest.refund_id]);
+        } else {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '当前退款已在处理中或已完成，无法驳回');
+        }
+        await connection.execute(`UPDATE orders SET status = 'paid', refund_reason = '' WHERE order_id = ?`, [id]);
+        const updated = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ?', [id], connection);
+        latest = await one(latestRefundByOrderSql, [id], connection);
+        return orderDetail(updated, 'admin', mode, refundRecord(latest));
+      });
+    },
+    async beginRefundExecution(id, reviewedBy) {
+      return transaction(async connection => {
+        const row = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? FOR UPDATE', [id], connection);
+        if (!row) return null;
+        if (row.type !== 'hospital' || row.status !== 'refundRequested' || row.payment !== 'paid') {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单当前不在待审核退款状态');
+        }
+        const latest = await one(latestRefundByOrderSql + ' FOR UPDATE', [id], connection);
+        const now = new Date();
+        const iso = now.toISOString();
+        let refundId;
+        let reason = row.refund_reason || '医院陪护退款';
+        const amountCents = Number(row.amount);
+        if (!latest) {
+          refundId = refundNumber(now);
+          await connection.execute(`INSERT INTO order_refunds
+            (refund_id, order_id, owner_key, reason, amount_cents, status, reviewed_by, reviewed_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'processing', ?, ?, ?, ?)`,
+          [refundId, id, row.owner_key, reason, amountCents, reviewedBy, iso, iso, iso]);
+        } else if (latest.status === 'pending') {
+          refundId = latest.refund_id;
+          reason = latest.reason;
+          await connection.execute(`UPDATE order_refunds
+            SET status = 'processing', failure_message = '', reviewed_by = ?, reviewed_at = ?, updated_at = ?
+            WHERE refund_id = ?`, [reviewedBy, iso, iso, refundId]);
+        } else if (latest.status === 'failed') {
+          refundId = refundNumber(now);
+          reason = latest.reason;
+          await connection.execute(`INSERT INTO order_refunds
+            (refund_id, order_id, owner_key, reason, amount_cents, status, reviewed_by, reviewed_at, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'processing', ?, ?, ?, ?)`,
+          [refundId, id, row.owner_key, reason, amountCents, reviewedBy, iso, iso, iso]);
+        } else {
+          throw new RequestError(409, 'REFUND_REVIEW_CONFLICT', '该订单退款正在处理中或已完成');
+        }
+        const current = await one('SELECT * FROM order_refunds WHERE refund_id = ?', [refundId], connection);
+        return { refund: refundRecord(current), orderId: id, totalCents: amountCents, refundCents: amountCents, reason };
+      });
+    },
+    async finishRefundExecution(refundId, { status, wechatRefundId = null, failureMessage = '' }) {
+      return transaction(async connection => {
+        const refundRow = await one('SELECT * FROM order_refunds WHERE refund_id = ? FOR UPDATE', [refundId], connection);
+        if (!refundRow) return null;
+        const orderRow = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? FOR UPDATE', [refundRow.order_id], connection);
+        if (!orderRow) return null;
+        if (refundRow.status === 'succeeded') {
+          return orderDetail(orderRow, 'admin', mode, refundRecord(refundRow));
+        }
+        const now = new Date().toISOString();
+        const nextWechatId = wechatRefundId || refundRow.wechat_refund_id;
+        if (status === 'succeeded') {
+          await connection.execute(`UPDATE order_refunds
+            SET status = 'succeeded', wechat_refund_id = ?, failure_message = '', updated_at = ?
+            WHERE refund_id = ?`, [nextWechatId, now, refundId]);
+          await connection.execute(`UPDATE orders SET status = 'refunded', payment = 'refunded' WHERE order_id = ?`, [refundRow.order_id]);
+        } else if (status === 'processing') {
+          await connection.execute(`UPDATE order_refunds
+            SET status = 'processing', wechat_refund_id = ?, failure_message = '', updated_at = ?
+            WHERE refund_id = ?`, [nextWechatId, now, refundId]);
+        } else {
+          await connection.execute(`UPDATE order_refunds
+            SET status = 'failed', wechat_refund_id = ?, failure_message = ?, updated_at = ?
+            WHERE refund_id = ?`, [nextWechatId, cleanFailureMessage(failureMessage), now, refundId]);
+        }
+        const updatedOrder = await one(orderWithHospitalQuote + ' WHERE orders.order_id = ?', [refundRow.order_id], connection);
+        const updatedRefund = await one('SELECT * FROM order_refunds WHERE refund_id = ?', [refundId], connection);
+        return orderDetail(updatedOrder, 'admin', mode, refundRecord(updatedRefund));
+      });
+    },
+    async getOrderRefund(orderId) {
+      return refundRecord(await one(latestRefundByOrderSql, [orderId]));
+    },
+    async getRefundById(refundId) {
+      return refundRecord(await one('SELECT * FROM order_refunds WHERE refund_id = ?', [refundId]));
     },
     async searchOrders({ role, ...filters }) {
       const { countSql, countParams, anchorSql, anchorParams, pageQuery } =
@@ -478,7 +604,9 @@ export async function openMysqlStore({
       const row = ownerKey
         ? await one(orderWithHospitalQuote + ' WHERE orders.order_id = ? AND orders.owner_key = ?', [id, ownerKey])
         : await one(orderWithHospitalQuote + ' WHERE orders.order_id = ?', [id]);
-      return row ? orderDetail(row, role, mode) : null;
+      if (!row) return null;
+      const refund = row.type === 'hospital' ? refundRecord(await one(latestRefundByOrderSql, [row.order_id])) : null;
+      return orderDetail(row, role, mode, refund);
     },
     async getOrderByRequest(ownerKey, requestKey) {
       const row = await readQuotedByRequest(ownerKey, requestKey);

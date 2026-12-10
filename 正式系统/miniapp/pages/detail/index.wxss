@@ -125,3 +125,9 @@
 .detail-feedback { position: fixed; right: 11px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 11px; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; box-sizing: border-box; width: max-content; max-width: calc(100% - 22px); margin: auto; padding: 6px 12px; border: 1px solid #d9e9d9; border-radius: 12px; background: #f7fbf7; color: #36533d; font-size: 13px; }
 .detail-feedback-managed { bottom: calc(60px + env(safe-area-inset-bottom)); }
 .detail-feedback .button { min-height: 32px; margin: 0; padding: 0 6px; font-size: 13px; }
+.manage-refund-error { display: block; margin-top: 6px; color: #a33832; font-size: 13px; }
+.manage-refund-actions { display: flex; gap: 10px; margin-top: 10px; }
+.manage-refund-actions .button { flex: 1; min-height: 44px; margin: 0; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.manage-reject-btn { border-color: #edd4d0; color: #ae2520; }
+.manage-approve-btn { border: 1px solid #367a43; background: #367a43; color: #fff; }
+.manage-reject-confirm { border-color: #ae2520; background: #ae2520; }

@@ -65,6 +65,24 @@
           <template wx:elif="{{order.type === 'hospital' && order.amount > 0}}" is="detailField" data="{{label: '金额', value: demoText.amount(order.amount)}}" />
           <template wx:if="{{order.refundReason}}" is="detailField" data="{{label: '退款原因', value: order.refundReason}}" />
         </view>
+        <view class="admin-detail-group manage-refund-card" wx:if="{{order.type === 'hospital' && (order.status === 'refundRequested' || order.refund)}}">
+          <view class="admin-detail-group-title">
+            <view class="admin-detail-section-icon"><image class="admin-svg" src="/assets/demo-icons/card-amount.svg" mode="aspectFit" aria-hidden="true" /></view>
+            <text>退款处理</text>
+          </view>
+          <template wx:if="{{manageRefundStatusText}}" is="detailField" data="{{label: '退款状态', value: manageRefundStatusText}}" />
+          <template wx:if="{{order.refund.reason || order.refundReason}}" is="detailField" data="{{label: '申请原因', value: order.refund.reason || order.refundReason}}" />
+          <template wx:if="{{order.refund.rejectReason}}" is="detailField" data="{{label: '驳回原因', value: order.refund.rejectReason}}" />
+          <template wx:if="{{order.refund.failureMessage}}" is="detailField" data="{{label: '失败原因', value: order.refund.failureMessage}}" />
+          <text wx:if="{{reviewError}}" class="inline-error manage-refund-error" role="alert">{{reviewError}}</text>
+          <view class="manage-refund-actions" wx:if="{{canReviewRefund}}">
+            <button class="button outline manage-reject-btn" disabled="{{reviewBusy}}" bindtap="openReject">驳回</button>
+            <button class="button primary manage-approve-btn" disabled="{{reviewBusy}}" bindtap="approveRefund">{{reviewBusy ? '处理中…' : (order.refund.status === 'failed' ? '重试退款' : '同意退款')}}</button>
+          </view>
+          <view class="manage-refund-actions" wx:elif="{{canSyncRefund}}">
+            <button class="button outline" disabled="{{reviewBusy}}" bindtap="syncRefund">{{reviewBusy ? '查询中…' : '刷新退款进度'}}</button>
+          </view>
+        </view>
       </block>
 
       <block wx:elif="{{order}}">
@@ -95,6 +113,9 @@
           <template wx:else is="detailField" data="{{label: '付款情况', value: order.displayPayment}}" />
           <template wx:if="{{order.quoteDisplay}}" is="detailField" data="{{label: order.quoteDisplay.prepaidDays ? '预付金额' : '金额', value: order.quoteDisplay.totalText}}" />
           <template wx:if="{{order.refundReason}}" is="detailField" data="{{label: '退款原因', value: order.refundReason}}" />
+          <template wx:if="{{order.refund.status === 'processing'}}" is="detailField" data="{{label: '退款进度', value: '微信原路退回中'}}" />
+          <template wx:if="{{order.refund.status === 'failed'}}" is="detailField" data="{{label: '退款进度', value: '退款异常，请联系护理公司处理'}}" />
+          <template wx:if="{{order.refund.status === 'rejected' && order.refund.rejectReason}}" is="detailField" data="{{label: '上次驳回原因', value: order.refund.rejectReason}}" />
           <button wx:if="{{order.agreementSigned}}" class="signed-agreement-link" bindtap="openAgreementEvidence">
             <text>服务知情同意书</text><text>已签字</text><image src="/assets/patient/chevron.svg" aria-hidden="true" />
           </button>
@@ -131,6 +152,23 @@
           <button wx:if="{{refundNeedsIdentity}}" class="button primary" bindtap="selectIdentity">登录</button>
           <button wx:else id="submit-refund" class="button primary {{refundBusy ? 'is-busy' : ''}}" aria-busy="{{refundBusy}}" disabled="{{refundBusy}}" bindtap="submitRefund">
             <text>提交退款申请</text>
+          </button>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+  <view class="patient-overlay patient-transaction-overlay refund-overlay" wx:if="{{rejectOpen && managed && order && !busy}}" style="--dialog-top: {{dialogTop}}px; --dialog-window-height: {{windowHeight}}">
+    <view class="patient-dialog refund-dialog" role="dialog" aria-label="驳回退款申请">
+      <scroll-view class="refund-dialog-scroll" scroll-y="{{true}}" enhanced="{{true}}" bounces="{{false}}" show-scrollbar="{{false}}">
+        <view class="patient-dialog-head"><text>驳回退款申请</text><button class="patient-dialog-close" aria-label="关闭" disabled="{{reviewBusy}}" bindtap="closeReject"><image src="/assets/patient/close.svg" /></button></view>
+        <view class="patient-dialog-body">
+          <view class="refund-field">
+            <label for="reject-reason">驳回原因 <text class="refund-required">*</text></label>
+            <textarea id="reject-reason" class="refund-reason {{rejectError ? 'invalid' : ''}}" aria-required="true" aria-invalid="{{!!rejectError}}" value="{{rejectReason}}" placeholder="请填写驳回原因" placeholder-class="refund-placeholder" maxlength="200" fixed="{{true}}" cursor-spacing="28" focus="{{rejectFocus}}" disabled="{{reviewBusy}}" bindinput="onRejectInput" />
+            <text wx:if="{{rejectError}}" class="inline-error" role="alert">{{rejectError}}</text>
+          </view>
+          <button id="submit-reject" class="button primary manage-reject-confirm" disabled="{{reviewBusy}}" bindtap="submitReject">
+            <text>{{reviewBusy ? '提交中…' : '确认驳回'}}</text>
           </button>
         </view>
       </scroll-view>

@@ -40,6 +40,7 @@ const live = document.querySelector('#live');
 const requests = new Map();
 let view;
 let testTransactions = false;
+let refundEnabled = false;
 
 function escape(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -510,6 +511,66 @@ function scheduleFields(quote) {
   return quote?.prepaidDays ? field('护理开始日期', quote.startDate) + field('预付天数', quote.prepaidDays + ' 天') : '';
 }
 
+function refundSectionMarkup(order) {
+  if (order.type !== 'hospital') return '';
+  const refund = order.refund || null;
+  if (order.status !== 'refundRequested' && !refund) return '';
+  const status = refund?.status || (order.status === 'refunded' ? 'succeeded' : 'pending');
+  const statusNames = {
+    pending: '待审核',
+    processing: '退款处理中',
+    failed: '退款失败',
+    succeeded: '已退款',
+    rejected: '已驳回',
+  };
+  const reviewState = view?.refundReview?.orderId === order.id ? view.refundReview : null;
+  const busy = Boolean(reviewState?.busy);
+  const rejectOpen = Boolean(reviewState?.rejectOpen);
+  const rejectReason = reviewState?.rejectReason || '';
+  const errorText = reviewState?.error || '';
+  const fields = field('退款状态', statusNames[status] || status)
+    + (refund?.amount ? field('退款金额', amountFormat.format(refund.amount)) : '')
+    + (refund?.reason || order.refundReason ? field('申请原因', refund?.reason || order.refundReason, true) : '')
+    + (refund?.rejectReason ? field('驳回原因', refund.rejectReason, true) : '')
+    + (refund?.failureMessage ? field('失败原因', refund.failureMessage, true) : '')
+    + (refund?.id ? `<div class="admin-detail-reference"><dt>退款单号</dt><dd>${escape(refund.id)}</dd></div>` : '')
+    + (refund?.reviewedAt ? field('审核时间', date(refund.reviewedAt, fullDate)) : '');
+
+  let actions = '';
+  if (refundEnabled && order.status === 'refundRequested' && (status === 'pending' || status === 'failed')) {
+    actions = `<div class="admin-refund-actions">
+      <button type="button" class="admin-primary-button" data-admin-action="refund-approve" ${busy ? 'disabled' : ''}>
+        ${busy && reviewState.action === 'approve' ? '处理中…' : (status === 'failed' ? '重试退款' : '同意退款')}
+      </button>
+      <button type="button" class="admin-outline-button admin-refund-reject-btn" data-admin-action="refund-reject-open" ${busy ? 'disabled' : ''}>驳回</button>
+    </div>`;
+    if (rejectOpen) {
+      actions += `<form class="admin-refund-reject-form" data-admin-refund-reject-form novalidate>
+        <textarea name="rejectReason" rows="2" maxlength="200" placeholder="填写驳回原因（必填）" ${busy ? 'disabled' : ''}>${escape(rejectReason)}</textarea>
+        <div class="admin-refund-reject-bar">
+          <button type="button" class="admin-text-button" data-admin-action="refund-reject-cancel" ${busy ? 'disabled' : ''}>取消</button>
+          <button type="submit" class="admin-primary-button admin-refund-danger-btn" ${busy ? 'disabled' : ''}>
+            ${busy && reviewState.action === 'reject' ? '提交中…' : '确认驳回'}
+          </button>
+        </div>
+      </form>`;
+    }
+  } else if (refundEnabled && order.status === 'refundRequested' && status === 'processing') {
+    actions = `<div class="admin-refund-actions">
+      <button type="button" class="admin-outline-button" data-admin-action="refund-sync" ${busy ? 'disabled' : ''}>
+        ${busy && reviewState.action === 'sync' ? '查询中…' : '刷新退款进度'}
+      </button>
+    </div>`;
+  }
+
+  return `<section class="admin-detail-group admin-refund-section">
+    <h3><span class="admin-detail-section-icon">${icon('card')}</span>退款处理</h3>
+    <dl class="admin-detail-grid">${fields}</dl>
+    ${errorText ? `<p class="admin-price-error" role="alert">${escape(errorText)}</p>` : ''}
+    ${actions}
+  </section>`;
+}
+
 function detailMarkup(order) {
   const hospital = order.type === 'hospital';
   const testOrder = isTestOrder(order);
@@ -535,6 +596,7 @@ function detailMarkup(order) {
   </div>`;
   return `${panelHeader('订单详情', '', 'care-admin-detail', feedback)}
     <div class="admin-panel-body">
+      ${refundSectionMarkup(order)}
       ${detailGroup('服务信息', field('服务类型', serviceName(order)) + service, hospital ? 'bed' : 'home')}
       ${detailGroup('联系人信息', contact, 'user')}
       ${detailGroup('订单信息', record, 'clipboard')}
@@ -595,6 +657,8 @@ async function showDetail(id, { focus = true, quiet = false } = {}) {
       return;
     }
     view.detailSnapshot = snapshot;
+    view.detailOrder = order;
+    if (view.refundReview?.orderId !== order.id) view.refundReview = null;
     const scrollTop = view.panel.querySelector('.admin-panel-body')?.scrollTop ?? previousScroll;
     view.panel.innerHTML = detailMarkup(order);
     view.panel.querySelector('.admin-panel-body').scrollTop = scrollTop;
@@ -806,7 +870,62 @@ async function signOut() {
   }
 }
 
+function rerenderDetailPanel() {
+  if (!view?.detailOrder) return;
+  const scrollTop = view.panel.querySelector('.admin-panel-body')?.scrollTop ?? 0;
+  view.panel.innerHTML = detailMarkup(view.detailOrder);
+  view.panel.querySelector('.admin-panel-body').scrollTop = scrollTop;
+}
+
+async function runRefundAction(action, payload) {
+  const order = view?.detailOrder;
+  if (!order || view.refundReview?.busy) return;
+  const orderId = order.id;
+  view.refundReview = {
+    orderId,
+    busy: true,
+    action,
+    rejectOpen: action === 'reject',
+    rejectReason: payload?.rejectReason ?? view.refundReview?.rejectReason ?? '',
+    error: '',
+  };
+  rerenderDetailPanel();
+  try {
+    const endpoint = `/api/manage/orders/${encodeURIComponent(orderId)}/refund/${action}`;
+    const result = await api(endpoint, { method: 'POST', data: payload ?? {} });
+    if (view?.detailId !== orderId) return;
+    view.refundReview = null;
+    view.detailOrder = result.order;
+    view.detailSnapshot = JSON.stringify(result.order);
+    rerenderDetailPanel();
+    void loadOrders();
+    void loadOverview();
+  } catch (error) {
+    if (handleSessionError(error)) return;
+    if (view?.detailId !== orderId) return;
+    view.refundReview = {
+      ...(view.refundReview || { orderId }),
+      busy: false,
+      error: error.fields?.rejectReason || error.message || '操作失败，请重试。',
+    };
+    rerenderDetailPanel();
+  }
+}
+
 root.addEventListener('submit', async (event) => {
+  if (event.target.matches('[data-admin-refund-reject-form]')) {
+    event.preventDefault();
+    const textarea = event.target.elements.rejectReason;
+    const rejectReason = (textarea?.value || '').trim();
+    if (!rejectReason) {
+      view.refundReview = { orderId: view.detailId, busy: false, rejectOpen: true, rejectReason: '', error: '请填写驳回原因' };
+      rerenderDetailPanel();
+      view.panel.querySelector('[data-admin-refund-reject-form] textarea')?.focus();
+      return;
+    }
+    void runRefundAction('reject', { rejectReason });
+    return;
+  }
   const form = event.target.closest('[data-admin-login]');
   if (!form) return;
   event.preventDefault();
@@ -926,6 +1045,17 @@ document.addEventListener('click', (event) => {
       void loadAgreement();
       break;
     case 'retry-agreement': void loadAgreement(); break;
+    case 'refund-approve': void runRefundAction('approve'); break;
+    case 'refund-sync': void runRefundAction('sync'); break;
+    case 'refund-reject-open':
+      view.refundReview = { orderId: view.detailId, busy: false, rejectOpen: true, rejectReason: '', error: '' };
+      rerenderDetailPanel();
+      view.panel.querySelector('[data-admin-refund-reject-form] textarea')?.focus();
+      break;
+    case 'refund-reject-cancel':
+      view.refundReview = null;
+      rerenderDetailPanel();
+      break;
     case 'close':
       if (view.agreementDialog.open) view.agreementDialog.close();
       else if (view.dialog.open) view.dialog.close();
@@ -969,6 +1099,7 @@ async function checkSession() {
 
 void api('/api/config').then(({ features }) => {
   testTransactions = features?.demoTransactions === true;
+  refundEnabled = features?.refundEnabled === true || testTransactions || features?.hospitalBooking === true;
 }).catch(() => {});
 void checkSession();
 

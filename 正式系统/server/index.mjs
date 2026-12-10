@@ -20,6 +20,7 @@ import {
 } from './validation.mjs';
 import { systemSettingsUpdateFrom } from './system-settings.mjs';
 import { paymentExpiryMs as defaultPaymentExpiryMs } from './wechat-payment-storage.mjs';
+import { refundReasonFrom, rejectReasonFrom } from './order-refunds.mjs';
 
 const sessionCookie = 'care_session';
 const hashPassword = promisify(scrypt);
@@ -284,6 +285,24 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
   const settingsOptions = { envCompanyPhone: companyPhone, fallbackAgreement: scheduledAgreement };
   const readSettings = () => store.systemSettings(settingsOptions);
 
+  function mapWechatRefundStatus(status) {
+    if (status === 'SUCCESS') return 'succeeded';
+    if (status === 'PROCESSING') return 'processing';
+    return 'failed';
+  }
+
+  async function applyWechatRefundResult(refundRecord, remote) {
+    if (remote.orderId !== refundRecord.orderId || remote.refundCents !== refundRecord.amountCents) {
+      throw new RequestError(409, 'REFUND_PROOF_MISMATCH', '退款结果与该笔订单金额不匹配');
+    }
+    const status = mapWechatRefundStatus(remote.status);
+    return store.finishRefundExecution(refundRecord.id, {
+      status,
+      wechatRefundId: remote.wechatRefundId,
+      failureMessage: status === 'failed' ? '微信退款异常（' + remote.status + '），请核实后重试。' : '',
+    });
+  }
+
   async function verifyHospitalPayment(trade) {
     if (!trade?.paid) return null;
     const result = await store.settleHospitalPayment(trade, noticeOptions);
@@ -353,7 +372,11 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         return json(response, 200, {
           hospitalName: '平煤集团总医院', companyPhone: settings.companyPhone,
           departments: settings.activeDepartments,
-          features: { homeBooking, hospitalBooking: Boolean(payment), demoComparison, demoTransactions },
+          features: {
+            homeBooking, hospitalBooking: Boolean(payment),
+            refundEnabled: Boolean(payment) || demoTransactions,
+            demoComparison, demoTransactions,
+          },
         });
       }
       case 'GET /api/hospital/prices': {
@@ -530,6 +553,16 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         response.writeHead(204);
         return response.end();
       }
+      case 'POST /api/wechat/refund/notify': {
+        if (!payment || typeof payment.gateway.readRefundNotification !== 'function') throw notFound();
+        const raw = await rawBodyFrom(request, 32 * 1024);
+        const remote = await payment.gateway.readRefundNotification(raw, request.headers);
+        const existing = await store.getRefundById(remote.refundId);
+        if (!existing) throw notFound();
+        await applyWechatRefundResult(existing, remote);
+        response.writeHead(204);
+        return response.end();
+      }
       case 'POST /api/demo/patient/hospital-orders': {
         if (!demoTransactions) throw notFound();
         const patient = await mustAuthenticate(store, request, ['patient']);
@@ -582,12 +615,73 @@ function serveCare({ mode, adminUsername, checkAdmin, companyPhone, webRoot, wec
         }
         if (demoTransactions && method === 'POST') {
           const refund = /^\/api\/demo\/patient\/orders\/([A-Za-z0-9-]{1,80})\/refund$/.exec(pathname);
-          if (!refund) throw notFound();
+          if (refund) {
+            const patient = await mustAuthenticate(store, request, ['patient']);
+            const reason = demoRefundReasonFrom(await bodyFrom(request));
+            const order = await store.applyForDemoRefund(refund[1], patient.owner_key, reason);
+            if (!order) throw notFound();
+            return json(response, 200, { order });
+          }
+        }
+        const patientRefund = /^\/api\/patient\/orders\/([A-Za-z0-9-]{1,80})\/refund$/.exec(pathname);
+        if (method === 'POST' && patientRefund) {
+          if (!payment && !demoTransactions) throw notFound();
           const patient = await mustAuthenticate(store, request, ['patient']);
-          const reason = demoRefundReasonFrom(await bodyFrom(request));
-          const order = await store.applyForDemoRefund(refund[1], patient.owner_key, reason);
+          const reason = refundReasonFrom(await bodyFrom(request));
+          const order = await store.applyForRefund(patientRefund[1], patient.owner_key, reason);
           if (!order) throw notFound();
           return json(response, 200, { order });
+        }
+        const manageRefund = /^\/api\/manage\/orders\/([A-Za-z0-9-]{1,80})\/refund\/(approve|reject|sync)$/.exec(pathname);
+        if (method === 'POST' && manageRefund) {
+          if (!payment && !demoTransactions) throw notFound();
+          const session = await mustAuthenticate(store, request, ['manager', 'admin']);
+          const orderId = manageRefund[1];
+          const action = manageRefund[2];
+          const reviewer = session.role === 'admin' ? adminUsername : session.owner_key;
+          if (action === 'reject') {
+            const rejectReason = rejectReasonFrom(await bodyFrom(request));
+            const order = await store.rejectRefund(orderId, rejectReason, reviewer);
+            if (!order) throw notFound();
+            return json(response, 200, { order });
+          }
+          if (action === 'sync') {
+            if (!payment || typeof payment.gateway.queryRefund !== 'function') throw notFound();
+            const existing = await store.getOrderRefund(orderId);
+            if (!existing) throw notFound();
+            if (existing.status !== 'processing') {
+              const order = await store.getOrder(orderId, null, session.role);
+              return json(response, 200, { order });
+            }
+            const remote = await payment.gateway.queryRefund(existing.id);
+            const order = remote
+              ? await applyWechatRefundResult(existing, remote)
+              : await store.getOrder(orderId, null, session.role);
+            return json(response, 200, { order });
+          }
+          const execution = await store.beginRefundExecution(orderId, reviewer);
+          if (!execution) throw notFound();
+          if (!payment) {
+            const order = await store.finishRefundExecution(execution.refund.id, { status: 'succeeded' });
+            return json(response, 200, { order });
+          }
+          try {
+            const remote = await payment.gateway.createRefund({
+              orderId: execution.orderId,
+              refundId: execution.refund.id,
+              totalCents: execution.totalCents,
+              refundCents: execution.refundCents,
+              reason: execution.reason,
+            });
+            const order = await applyWechatRefundResult(execution.refund, remote);
+            return json(response, 200, { order });
+          } catch (error) {
+            const order = await store.finishRefundExecution(execution.refund.id, {
+              status: 'failed',
+              failureMessage: error instanceof RequestError ? error.message : '微信退款请求失败，请稍后重试。',
+            });
+            return json(response, 200, { order });
+          }
         }
         const detail = /^\/api\/(patient|manage)\/orders\/([A-Za-z0-9-]{1,80})$/.exec(pathname);
         if (method !== 'GET' || !detail) throw notFound();

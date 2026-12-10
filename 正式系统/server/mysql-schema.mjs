@@ -117,6 +117,22 @@ const paymentIntegrationTables = {
     closed_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     reason VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL
   `,
+  order_refunds: `
+    refund_id VARCHAR(80) PRIMARY KEY,
+    order_id VARCHAR(80) NOT NULL,
+    owner_key VARCHAR(255) NOT NULL,
+    reason VARCHAR(200) NOT NULL,
+    amount_cents BIGINT NOT NULL CHECK (amount_cents > 0),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('pending', 'rejected', 'processing', 'succeeded', 'failed')),
+    reject_reason VARCHAR(200) NOT NULL DEFAULT '',
+    reviewed_by VARCHAR(255) NOT NULL DEFAULT '',
+    reviewed_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT '',
+    wechat_refund_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin,
+    failure_message VARCHAR(200) NOT NULL DEFAULT '',
+    created_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    updated_at VARCHAR(27) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    INDEX order_refunds_order_recent (order_id, created_at DESC)
+  `,
   order_notice_outbox: `
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id VARCHAR(80) NOT NULL,

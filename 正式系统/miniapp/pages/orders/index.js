@@ -153,7 +153,9 @@ Page({
   openRefund(event) {
     const id = event.currentTarget.dataset.id;
     const order = this.data.orders.find(item => item.id === id);
-    if (this.data.demoTransactions && order && canRequestRefund(order)) this.openDetail(id, true);
+    if ((this.data.demoTransactions || this.data.hospitalBooking) && order && canRequestRefund(order)) {
+      this.openDetail(id, true);
+    }
   },
 
   openDetail(id, refund = false) {

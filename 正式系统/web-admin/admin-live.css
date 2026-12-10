@@ -268,6 +268,30 @@
 .admin-price-history-entry li strong { margin-inline-end: 8px; }
 
 .admin-agreement-entry > button { margin-top: 5px; min-height: 42px; }
+.admin-refund-section { display: grid; gap: 8px; }
+.admin-refund-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.admin-refund-actions button { min-height: 40px; flex: 1 1 110px; }
+.admin-refund-reject-btn { border-color: var(--admin-refund-edge); color: #a62d34; }
+.admin-refund-reject-form { display: grid; gap: 8px; margin-top: 4px; }
+.admin-refund-reject-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #c8d9ce;
+  border-radius: 8px;
+  background: var(--admin-paper);
+  color: var(--admin-ink);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+.admin-refund-reject-form textarea:focus {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: 1px;
+  background: var(--admin-hint);
+}
+.admin-refund-reject-bar { display: flex; justify-content: flex-end; gap: 8px; }
+.admin-refund-danger-btn { background: #a62d34; border-color: #a62d34; }
 .admin-agreement-dialog { width: min(680px, calc(100% - 24px)); max-height: min(720px, calc(100dvh - 24px)); }
 .admin-agreement-dialog .admin-panel-header { position: sticky; top: 0; z-index: 1; }
 .admin-agreement-body > * + * { margin-top: 12px; }

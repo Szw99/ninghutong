@@ -26,7 +26,9 @@ function orderLocation(order) {
 }
 
 function canRequestRefund(order) {
-  return order.type === 'hospital' && order.status === 'paid' && order.payment === 'paid' && !order.refundReason;
+  return order.type === 'hospital' && order.status === 'paid' && order.payment === 'paid'
+    && (!order.refund || order.refund.status === 'rejected')
+    && !order.refundReason;
 }
 
 function displayPatientOrder(order) {
