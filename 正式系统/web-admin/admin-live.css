@@ -268,11 +268,166 @@
 .admin-price-history-entry li strong { margin-inline-end: 8px; }
 
 .admin-agreement-entry > button { margin-top: 5px; min-height: 42px; }
-.admin-refund-section { display: grid; gap: 8px; }
-.admin-refund-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.admin-refund-actions button { min-height: 40px; flex: 1 1 110px; }
-.admin-refund-reject-btn { border-color: var(--admin-refund-edge); color: #a62d34; }
-.admin-refund-reject-form { display: grid; gap: 8px; margin-top: 4px; }
+
+/* PC 整页订单详情（双列卡片布局） */
+.desktop-admin.admin-has-panel .admin-workspace {
+  display: block;
+}
+.desktop-admin.admin-has-panel .admin-content {
+  display: none;
+}
+.desktop-admin .admin-desktop-detail {
+  position: static;
+  width: 100%;
+  max-width: 1080px;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 16px 24px 28px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.desktop-admin .admin-desktop-detail .admin-panel-body {
+  padding: 0;
+  overflow: visible;
+}
+.admin-detail-page-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-detail-page-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.admin-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  background: var(--admin-paper);
+}
+.admin-detail-back svg { width: 16px; height: 16px; }
+.admin-detail-page-bar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  background: var(--admin-paper);
+}
+.admin-detail-page-bar > button svg { width: 16px; height: 16px; }
+.admin-detail-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.admin-detail-page-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--admin-ink);
+}
+.admin-detail-id-chip {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  color: var(--admin-muted);
+  word-break: break-all;
+}
+.admin-detail-page-feedback {
+  margin-bottom: 12px;
+}
+.admin-detail-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.admin-detail-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-paper);
+}
+.admin-detail-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--admin-line);
+}
+.admin-detail-card-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--admin-ink);
+}
+.admin-detail-card-grid {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.admin-detail-card-grid > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eef3ee;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.admin-detail-card-grid > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.admin-detail-card-grid dt {
+  color: var(--admin-muted);
+}
+.admin-detail-card-grid dd {
+  margin: 0;
+  color: var(--admin-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-refund-section {
+  grid-column: 1 / -1;
+}
+.admin-refund-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+.admin-refund-grid > div {
+  grid-template-columns: 76px minmax(0, 1fr);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.admin-refund-grid > .admin-detail-wide {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+  border-top: 1px solid #eef3ee;
+}
+.admin-refund-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-refund-actions button { min-height: 38px; padding: 0 16px; }
+.admin-refund-reject-btn { border-color: var(--admin-refund-edge); color: #a62d34; background: var(--admin-paper); }
+.admin-refund-reject-form { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--admin-line); }
 .admin-refund-reject-form textarea {
   width: 100%;
   min-width: 0;
@@ -292,6 +447,15 @@
 }
 .admin-refund-reject-bar { display: flex; justify-content: flex-end; gap: 8px; }
 .admin-refund-danger-btn { background: #a62d34; border-color: #a62d34; }
+
+@media (max-width: 960px) {
+  .admin-detail-cards { grid-template-columns: 1fr; }
+  .admin-refund-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 675px) {
+  .desktop-admin .admin-desktop-detail { padding: 12px 12px 24px; }
+  .admin-refund-grid { grid-template-columns: 1fr; }
+}
 .admin-agreement-dialog { width: min(680px, calc(100% - 24px)); max-height: min(720px, calc(100dvh - 24px)); }
 .admin-agreement-dialog .admin-panel-header { position: sticky; top: 0; z-index: 1; }
 .admin-agreement-body > * + * { margin-top: 12px; }

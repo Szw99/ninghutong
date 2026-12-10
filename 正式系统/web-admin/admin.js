@@ -511,6 +511,20 @@ function scheduleFields(quote) {
   return quote?.prepaidDays ? field('护理开始日期', quote.startDate) + field('预付天数', quote.prepaidDays + ' 天') : '';
 }
 
+function detailPageBar(order, feedback = '') {
+  const signed = order?.type === 'hospital' && order.agreementSigned === true;
+  return `<div class="admin-detail-page-bar">
+    <div class="admin-detail-page-left">
+      <button type="button" class="admin-outline-button admin-detail-back" data-admin-action="close">${icon('left')}<span>返回订单列表</span></button>
+      <div class="admin-detail-page-heading">
+        <h2 id="care-admin-detail">订单详情</h2>
+        ${order?.id ? `<span class="admin-detail-id-chip">${escape(order.id)}</span>` : ''}
+      </div>
+    </div>
+    ${signed ? `<button type="button" class="admin-outline-button" data-admin-action="agreement" aria-haspopup="dialog">${icon('clipboard')}<span>查看签署记录</span></button>` : ''}
+  </div>${feedback}`;
+}
+
 function refundSectionMarkup(order) {
   if (order.type !== 'hospital') return '';
   const refund = order.refund || null;
@@ -530,11 +544,11 @@ function refundSectionMarkup(order) {
   const errorText = reviewState?.error || '';
   const fields = field('退款状态', statusNames[status] || status)
     + (refund?.amount ? field('退款金额', amountFormat.format(refund.amount)) : '')
+    + (refund?.reviewedAt ? field('审核时间', date(refund.reviewedAt, fullDate)) : '')
+    + (refund?.id ? `<div class="admin-detail-reference"><dt>退款单号</dt><dd>${escape(refund.id)}</dd></div>` : '')
     + (refund?.reason || order.refundReason ? field('申请原因', refund?.reason || order.refundReason, true) : '')
     + (refund?.rejectReason ? field('驳回原因', refund.rejectReason, true) : '')
-    + (refund?.failureMessage ? field('失败原因', refund.failureMessage, true) : '')
-    + (refund?.id ? `<div class="admin-detail-reference"><dt>退款单号</dt><dd>${escape(refund.id)}</dd></div>` : '')
-    + (refund?.reviewedAt ? field('审核时间', date(refund.reviewedAt, fullDate)) : '');
+    + (refund?.failureMessage ? field('失败原因', refund.failureMessage, true) : '');
 
   let actions = '';
   if (refundEnabled && order.status === 'refundRequested' && (status === 'pending' || status === 'failed')) {
@@ -544,17 +558,6 @@ function refundSectionMarkup(order) {
       </button>
       <button type="button" class="admin-outline-button admin-refund-reject-btn" data-admin-action="refund-reject-open" ${busy ? 'disabled' : ''}>驳回</button>
     </div>`;
-    if (rejectOpen) {
-      actions += `<form class="admin-refund-reject-form" data-admin-refund-reject-form novalidate>
-        <textarea name="rejectReason" rows="2" maxlength="200" placeholder="填写驳回原因（必填）" ${busy ? 'disabled' : ''}>${escape(rejectReason)}</textarea>
-        <div class="admin-refund-reject-bar">
-          <button type="button" class="admin-text-button" data-admin-action="refund-reject-cancel" ${busy ? 'disabled' : ''}>取消</button>
-          <button type="submit" class="admin-primary-button admin-refund-danger-btn" ${busy ? 'disabled' : ''}>
-            ${busy && reviewState.action === 'reject' ? '提交中…' : '确认驳回'}
-          </button>
-        </div>
-      </form>`;
-    }
   } else if (refundEnabled && order.status === 'refundRequested' && status === 'processing') {
     actions = `<div class="admin-refund-actions">
       <button type="button" class="admin-outline-button" data-admin-action="refund-sync" ${busy ? 'disabled' : ''}>
@@ -563,11 +566,33 @@ function refundSectionMarkup(order) {
     </div>`;
   }
 
-  return `<section class="admin-detail-group admin-refund-section">
-    <h3><span class="admin-detail-section-icon">${icon('card')}</span>退款处理</h3>
-    <dl class="admin-detail-grid">${fields}</dl>
+  const rejectForm = rejectOpen ? `<form class="admin-refund-reject-form" data-admin-refund-reject-form novalidate>
+    <textarea name="rejectReason" rows="2" maxlength="200" placeholder="填写驳回原因（必填）" ${busy ? 'disabled' : ''}>${escape(rejectReason)}</textarea>
+    <div class="admin-refund-reject-bar">
+      <button type="button" class="admin-text-button" data-admin-action="refund-reject-cancel" ${busy ? 'disabled' : ''}>取消</button>
+      <button type="submit" class="admin-primary-button admin-refund-danger-btn" ${busy ? 'disabled' : ''}>
+        ${busy && reviewState.action === 'reject' ? '提交中…' : '确认驳回'}
+      </button>
+    </div>
+  </form>` : '';
+
+  return `<section class="admin-detail-card admin-refund-section">
+    <div class="admin-detail-card-head">
+      <h3><span class="admin-detail-section-icon">${icon('card')}</span>退款处理</h3>
+      ${actions}
+    </div>
+    <dl class="admin-detail-card-grid admin-refund-grid">${fields}</dl>
     ${errorText ? `<p class="admin-price-error" role="alert">${escape(errorText)}</p>` : ''}
-    ${actions}
+    ${rejectForm}
+  </section>`;
+}
+
+function detailCard(label, fields, name) {
+  return `<section class="admin-detail-card">
+    <div class="admin-detail-card-head">
+      <h3><span class="admin-detail-section-icon">${icon(name)}</span>${label}</h3>
+    </div>
+    <dl class="admin-detail-card-grid">${fields}</dl>
   </section>`;
 }
 
@@ -575,36 +600,39 @@ function detailMarkup(order) {
   const hospital = order.type === 'hospital';
   const testOrder = isTestOrder(order);
   const quote = order.hospitalQuote;
-  const details = hospital
-    ? field('住院信息', order.location) + scheduleFields(quote)
-      + (quote?.prepaidDays ? prepaidAmountField(quote, testOrder) : '')
-      + field('自理程度', order.selfCare) + field('期望护工性别', order.gender)
-    : field('服务地址', order.address, true) + (order.floor ? field('楼层或门牌补充', order.floor) : '')
-      + (order.selfCare ? field('自理程度', order.selfCare) : '');
-  const service = field('被照护人', order.patient) + details + (order.note ? field('下单备注', order.note, true) : '');
-  const contact = field('联系人', order.contact) + field('联系电话', order.phone);
+  const serviceFields = field('服务类型', serviceName(order))
+    + field('被照护人', order.patient)
+    + (hospital
+      ? field('住院信息', order.location)
+        + field('自理程度', order.selfCare)
+        + field('期望护工性别', order.gender)
+        + scheduleFields(quote)
+      : field('服务地址', order.address, true)
+        + (order.floor ? field('楼层 / 门牌', order.floor) : '')
+        + (order.selfCare ? field('自理程度', order.selfCare) : ''))
+    + (order.note ? field('下单备注', order.note, true) : '');
+
   const paymentLabels = testOrder ? testStatuses : statuses;
   const payment = hospital ? (paymentLabels[order.payment] || '—') : '线下确认';
-  const record = `<div class="admin-detail-reference"><dt>订单编号</dt><dd>${escape(order.id)}</dd></div>`
+  const billingFields = field('联系人', order.contact)
+    + field('联系电话', order.phone)
     + field('提交时间', date(order.createdAt, fullDate))
     + field('付款情况', payment)
-    + (hospital && !order.hospitalQuote && typeof order.amount === 'number' && order.amount > 0
-      ? field(testOrder ? '测试金额' : '订单金额', amountFormat.format(order.amount)) : '')
-    + (order.refundReason ? field('退款原因', order.refundReason, true) : '');
-  const feedback = `<div class="admin-area-feedback" data-admin-detail-feedback hidden>
+    + (hospital && quote
+      ? field('陪护档位', `${quote.name}（${amountFormat.format(quote.unitPriceCents / 100)} / ${quote.unit}）`)
+        + field('计费数量', String(quote.quantity))
+        + prepaidAmountField(quote, testOrder)
+      : (hospital && typeof order.amount === 'number' && order.amount > 0
+        ? field(testOrder ? '测试金额' : '订单金额', amountFormat.format(order.amount)) : ''));
+
+  const feedback = `<div class="admin-area-feedback admin-detail-page-feedback" data-admin-detail-feedback hidden>
     <span role="status"></span><button type="button" class="admin-text-button" data-admin-action="retry-detail">重试</button>
   </div>`;
-  return `${panelHeader('订单详情', '', 'care-admin-detail', feedback)}
-    <div class="admin-panel-body">
+  return `${detailPageBar(order, feedback)}
+    <div class="admin-panel-body admin-detail-cards">
       ${refundSectionMarkup(order)}
-      ${detailGroup('服务信息', field('服务类型', serviceName(order)) + service, hospital ? 'bed' : 'home')}
-      ${detailGroup('联系人信息', contact, 'user')}
-      ${detailGroup('订单信息', record, 'clipboard')}
-      ${hospital && quote ? detailGroup('下单价格', quoteFields(quote), 'card') : ''}
-      ${hospital && order.agreementSigned === true ? `<section class="admin-detail-group admin-agreement-entry">
-        <h3><span class="admin-detail-section-icon">${icon('clipboard')}</span>服务知情同意书</h3>
-        <button type="button" class="admin-outline-button" data-admin-action="agreement" aria-haspopup="dialog">查看签署记录</button>
-      </section>` : ''}
+      ${detailCard('服务与照护信息', serviceFields, hospital ? 'bed' : 'home')}
+      ${detailCard('联系人与订单计费', billingFields, 'clipboard')}
     </div>`;
 }
 
@@ -633,7 +661,7 @@ async function showDetail(id, { focus = true, quiet = false } = {}) {
     if (!quiet) feedback.querySelector('[role="status"]').textContent = '正在更新详情…';
   } else {
     view.detailSnapshot = '';
-    view.panel.innerHTML = panelHeader('订单详情', id, 'care-admin-detail')
+    view.panel.innerHTML = detailPageBar({ id })
       + '<div class="admin-panel-body"><p class="admin-note" role="status">正在加载订单详情…</p></div>';
   }
   function focusClose() {
@@ -677,7 +705,7 @@ async function showDetail(id, { focus = true, quiet = false } = {}) {
     const focusInPanel = view.panel.contains(document.activeElement) || (retryFocused && document.activeElement === document.body);
     view.detailSnapshot = '';
     const message = error.status === 404 ? '这笔订单已不可查看。' : '暂时无法加载订单详情，请重试。';
-    view.panel.innerHTML = panelHeader('订单详情', id, 'care-admin-detail')
+    view.panel.innerHTML = detailPageBar({ id })
       + `<div class="admin-panel-body"><p class="admin-note" role="status">${message}</p>
         <button type="button" class="admin-text-button" data-admin-action="retry-detail">重新加载</button></div>`;
     if (focusInPanel) focusClose();
@@ -1004,7 +1032,10 @@ document.addEventListener('click', (event) => {
     return;
   }
   switch (adminAction) {
-    case 'show-orders-workspace': switchWorkspace('orders'); break;
+    case 'show-orders-workspace':
+      if (view.workspace === 'orders' && view.detailId) closeDetail({ focus: false });
+      switchWorkspace('orders');
+      break;
     case 'show-prices': switchWorkspace('prices'); break;
     case 'show-settings': switchWorkspace('settings'); break;
     case 'all':
