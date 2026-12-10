@@ -456,31 +456,138 @@
   .desktop-admin .admin-desktop-detail { padding: 12px 12px 24px; }
   .admin-refund-grid { grid-template-columns: 1fr; }
 }
-.admin-agreement-dialog { width: min(680px, calc(100% - 24px)); max-height: min(720px, calc(100dvh - 24px)); }
-.admin-agreement-dialog .admin-panel-header { position: sticky; top: 0; z-index: 1; }
-.admin-agreement-body > * + * { margin-top: 12px; }
+.admin-agreement-dialog {
+  width: min(740px, calc(100% - 32px));
+  max-height: min(84dvh, 780px);
+  border-radius: 16px;
+  background: var(--admin-paper);
+}
+.admin-agreement-dialog .admin-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--admin-paper);
+  border-bottom: 1px solid var(--admin-line);
+  padding: 14px 20px;
+}
+.admin-agreement-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px 24px;
+  scrollbar-width: thin;
+}
+.admin-agreement-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  gap: 14px 18px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: #f6faf6;
+}
+.admin-agreement-meta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.admin-agreement-meta > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+}
+.admin-agreement-meta dt { color: var(--admin-muted); }
+.admin-agreement-meta dd {
+  margin: 0;
+  color: var(--admin-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-agreement-signbox {
+  display: grid;
+  gap: 4px;
+  padding: 6px 10px 8px;
+  border: 1px solid #d9e5db;
+  border-radius: 10px;
+  background: var(--admin-paper);
+}
+.admin-agreement-sign-label {
+  font-size: 11px;
+  color: var(--admin-muted);
+}
 .admin-agreement-body .admin-signature {
   display: block;
   width: 100%;
-  height: 160px;
+  height: 68px;
   overflow: hidden;
-  border: 1px solid var(--admin-line);
-  border-radius: 9px;
-  background: var(--admin-paper);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--admin-ink);
+}
+.admin-agreement-sign-empty {
+  display: grid;
+  place-items: center;
+  height: 68px;
+  font-size: 12px;
+  color: var(--admin-muted);
 }
 .admin-signature path { vector-effect: non-scaling-stroke; }
 .admin-agreement-text {
-  padding: 10px 12px;
+  padding: 20px 24px;
   border: 1px solid var(--admin-line);
-  border-radius: 10px;
+  border-radius: 12px;
+  background: var(--admin-paper);
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
-.admin-agreement-text h3 { margin: 0 0 6px; font-size: 17px; }
-.admin-agreement-text h4 { margin: 12px 0 4px; font-size: 15px; }
-.admin-agreement-text p { white-space: pre-wrap; }
+.admin-agreement-text h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  text-align: center;
+  color: var(--admin-ink);
+}
+.admin-agreement-parties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eef3ee;
+  font-size: 13px;
+  color: var(--admin-muted);
+}
+.admin-agreement-parties strong { color: var(--admin-ink); font-weight: 600; }
+.admin-agreement-notice {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f6faf6;
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+.admin-agreement-sections {
+  display: grid;
+  gap: 12px;
+}
+.admin-agreement-text h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--admin-ink);
+}
+.admin-agreement-text p {
+  margin: 0;
+  color: #2f4337;
+  white-space: pre-wrap;
+}
+@media (max-width: 675px) {
+  .admin-agreement-summary { grid-template-columns: 1fr; }
+  .admin-agreement-text { padding: 14px 16px; }
+}
 
 @media (max-width: 1100px) {
   .admin-price-page { padding-inline: 15px; }

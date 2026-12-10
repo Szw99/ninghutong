@@ -738,26 +738,56 @@ function closeDetail({ focus = true } = {}) {
   }
 }
 
+function agreementSummaryLine(quote) {
+  if (!quote) return '';
+  const unitRate = `${amountFormat.format(quote.unitPriceCents / 100)} / ${quote.unit}`;
+  const total = amountFormat.format(quote.totalCents / 100);
+  if (quote.prepaidDays) {
+    return `${quote.name}（${unitRate}）· ${quote.startDate} 起 ${quote.prepaidDays} 天 · 合计 ${total}`;
+  }
+  return `${quote.name}（${unitRate}）· 合计 ${total}`;
+}
+
 function agreementMarkup(evidence) {
   const { orderId, signedAt, signature, agreement, quote } = evidence;
   const paths = signaturePathMarkup(signature.strokes);
   const { fields, aspect } = agreementSignatureDetails(signature);
-  return `${panelHeader('签署记录', orderId, 'care-admin-agreement')}
+  const summaryText = agreementSummaryLine(quote);
+  const metaRows = [
+    ...fields,
+    ['签署时间', date(signedAt, fullDate)],
+    ['订单编号', orderId],
+    ...(summaryText ? [['签约方案', summaryText]] : []),
+  ];
+  const parties = [
+    ['甲方', agreement.partyA],
+    ['乙方', agreement.partyB],
+    ['护理公司', agreement.company],
+  ].filter(([, value]) => value);
+
+  return `<header class="admin-panel-header admin-agreement-header">
+      <div><h2 id="care-admin-agreement">服务知情同意书</h2></div>
+      <button type="button" class="admin-icon-button" data-admin-action="close" aria-label="关闭">${icon('close')}</button>
+    </header>
     <div class="admin-panel-body admin-agreement-body">
-      ${detailGroup('签署信息', fields.map(([label, value]) => field(label, value)).join('')
-        + field('签署时间', date(signedAt, fullDate)) + field('协议版本', agreement.version), 'user')}
-      ${paths ? `<svg class="admin-signature" viewBox="0 0 1000 1000" preserveAspectRatio="${aspect}" role="img" aria-label="手写签名"
-        fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
-        : '<p class="admin-note">签名笔迹暂无法显示。</p>'}
-      ${quote ? detailGroup('签署时价格', scheduleFields(quote) + quoteFields(quote)
-        + (quote.prepaidDays ? prepaidAmountField(quote, testTransactions) : ''), 'card') : ''}
+      <section class="admin-agreement-summary" aria-label="签署凭证">
+        <dl class="admin-agreement-meta">
+          ${metaRows.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}
+        </dl>
+        <div class="admin-agreement-signbox">
+          <span class="admin-agreement-sign-label">手写签名</span>
+          ${paths ? `<svg class="admin-signature" viewBox="0 0 1000 1000" preserveAspectRatio="${aspect}" role="img" aria-label="手写签名"
+            fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
+            : '<span class="admin-agreement-sign-empty">笔迹无法显示</span>'}
+        </div>
+      </section>
       <article class="admin-agreement-text">
         <h3>${escape(agreement.title)}</h3>
-        ${agreement.partyA ? `<p>${escape(agreement.partyA)}</p>` : ''}
-        ${agreement.partyB ? `<p>${escape(agreement.partyB)}</p>` : ''}
-        ${agreement.company ? `<p>${escape(agreement.company)}</p>` : ''}
-        ${agreement.notice ? `<p class="admin-note">${escape(agreement.notice)}</p>` : ''}
-        ${agreement.sections.map(({ title, content }) => `<section><h4>${escape(title)}</h4><p>${escape(content)}</p></section>`).join('')}
+        ${parties.length ? `<div class="admin-agreement-parties">${parties.map(([k, v]) => `<span><strong>${k}：</strong>${escape(v)}</span>`).join('')}</div>` : ''}
+        ${agreement.notice ? `<p class="admin-agreement-notice">${escape(agreement.notice)}</p>` : ''}
+        <div class="admin-agreement-sections">
+          ${agreement.sections.map(({ title, content }) => `<section><h4>${escape(title)}</h4><p>${escape(content)}</p></section>`).join('')}
+        </div>
       </article>
     </div>`;
 }

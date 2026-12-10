@@ -127,7 +127,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
     }
     const busy = Boolean(savingSection);
     const activeCount = current.departments.filter(item => item.active).length;
-    const versionText = current.agreement?.version || '';
+    const versionBadge = current.agreementSequence > 0 ? `第 ${current.agreementSequence} 版` : '';
 
     body.innerHTML = `
       <article class="admin-settings-card" aria-labelledby="settings-hotline-title">
@@ -207,7 +207,7 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
       <article class="admin-settings-card" aria-labelledby="settings-agreement-title">
         <div class="admin-settings-card-head">
           <h2 id="settings-agreement-title">住院陪护服务知情同意书</h2>
-          ${versionText ? `<span class="admin-price-muted">${escape(versionText)}</span>` : ''}
+          ${versionBadge ? `<span class="admin-price-muted">${escape(versionBadge)}</span>` : ''}
         </div>
         <form class="admin-settings-agreement-form" data-settings-agreement-form novalidate>
           <div class="admin-settings-grid">
@@ -413,14 +413,14 @@ export function createSystemSettingsEditor(section, { api, handleSessionError, e
         render();
         return;
       }
-      const prevVersion = current.agreement?.version;
+      const prevSeq = current.agreementSequence || 0;
       void save('agreement', { section: 'agreement', ...agreementDraft }, {
         onSuccess(updated) {
           agreementDirty = false;
-          const version = updated.agreement?.version;
+          const seq = updated.agreementSequence || 0;
           sectionFeedback.agreement = {
             error: false,
-            text: version && version !== prevVersion ? `已保存（${version}）` : '已保存',
+            text: seq > prevSeq ? `已保存（第 ${seq} 版）` : '已保存',
           };
         },
       });
